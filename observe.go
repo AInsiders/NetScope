@@ -41,6 +41,9 @@ func delta(prev, cur counters) volume {
 }
 
 func socketEvents(s snapshot, seen map[tcpPair]bool, now int64) ([]Event, map[tcpPair]bool) {
+	return observeSockets(s, seen, now, false)
+}
+func observeSockets(s snapshot, seen map[tcpPair]bool, now int64, includeLocal bool) ([]Event, map[tcpPair]bool) {
 	listeners := map[netip.AddrPort]bool{}
 	for _, entry := range s.sockets {
 		if entry.state == "listen" {
@@ -51,7 +54,7 @@ func socketEvents(s snapshot, seen map[tcpPair]bool, now int64) ([]Event, map[tc
 	var result []Event
 	for _, entry := range s.sockets {
 		ip, peer := entry.Local.Addr().Unmap(), entry.Peer.Addr().Unmap()
-		if !ip.IsValid() || !peer.IsValid() || ip.IsLoopback() || peer.IsLoopback() || peer.IsUnspecified() || ip.IsUnspecified() || ip == peer || entry.state == "listen" {
+		if !ip.IsValid() || !peer.IsValid() || (!includeLocal && (ip.IsLoopback() || peer.IsLoopback() || ip == peer)) || peer.IsUnspecified() || ip.IsUnspecified() || entry.state == "listen" {
 			continue
 		}
 		if s.allowed != nil && !s.allowed[ip] {
@@ -70,7 +73,7 @@ func socketEvents(s snapshot, seen map[tcpPair]bool, now int64) ([]Event, map[tc
 		}
 		inbound := entry.state == "inbound" || (entry.state != "outbound" && (listeners[entry.Local] || listeners[netip.AddrPortFrom(anyIP, entry.Local.Port())]))
 		localPort, remotePort := int(entry.Local.Port()), int(entry.Peer.Port())
-		e := Event{PID: entry.pid, TS: now, Src: ip.String(), Dst: peer.String(), SPort: localPort, DPort: remotePort, Direction: "outbound", Transport: "TCP", Port: remotePort, Interface: "TCP table", Origin: "Socket", Detail: "Observed in the OS connection table. Direction is inferred from TCP state and listeners. Per-connection volume is unavailable."}
+		e := Event{socketState: entry.state, PID: entry.pid, TS: now, Src: ip.String(), Dst: peer.String(), SPort: localPort, DPort: remotePort, Direction: "outbound", Transport: "TCP", Port: remotePort, Interface: "TCP table", Origin: "Socket", Detail: "Observed in the OS connection table. Direction is inferred from TCP state and listeners. Per-connection volume is unavailable."}
 		if inbound {
 			e.Src, e.Dst = e.Dst, e.Src
 			e.SPort, e.DPort = remotePort, localPort
@@ -89,6 +92,7 @@ func (a *App) observe(ctx context.Context, why string) error {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for ctx.Err() == nil {
+		snapshotAt := time.Now().UnixMilli()
 		s, err := readNetwork(a.opt.Interface)
 		if err != nil {
 			return fmt.Errorf("OS statistics unavailable: %w", err)
@@ -109,7 +113,7 @@ func (a *App) observe(ctx context.Context, why string) error {
 				return err
 			}
 		}
-		events, next := socketEvents(s, seen, now)
+		events, next := observeSockets(s, seen, now, a.desktop != nil)
 		if d := a.desktop; d != nil {
 			filtered := events[:0]
 			for _, e := range events {
@@ -119,7 +123,7 @@ func (a *App) observe(ctx context.Context, why string) error {
 			}
 			events = filtered
 		}
-		attributeSockets(events, a.settings().Programs, processBaseName)
+		a.attributeDesktop(events, a.settings().Programs, snapshotAt)
 		if err = a.ingest(events, a.opt.Firewall && previous != nil); err != nil {
 			return err
 		}

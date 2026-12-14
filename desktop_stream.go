@@ -126,8 +126,17 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 		return
 	}
 	events := make([]Event, 0, len(signals))
+	var meters []networkSignal
 	var drops []Event
+	denials := map[string]processSource{}
 	for _, item := range signals {
+		if item.Meter != nil {
+			if item.UDP && item.Meter.Receives > 0 && locals[item.Src.Addr()] && !locals[item.Dst.Addr()] {
+				item.Src, item.Dst = item.Dst, item.Src
+			}
+			meters = append(meters, item)
+			continue
+		}
 		e, ok := signalEvent(item, locals)
 		if !ok {
 			a.invalid.Add(1)
@@ -139,7 +148,9 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 			e.Verdict = "blocked"
 			e.Title = "Windows denied a connection"
 			if cfg.Programs {
-				e.Program = item.Program
+				d.attributeDenial(&e, item.Program, denials)
+			} else {
+				e.PID = 0
 			}
 			e.Detail = "Windows reported a denied connection. The blocking policy may be NetScope or another Windows filter."
 			a.mu.Lock()
@@ -168,6 +179,7 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 		}
 	}
 	if len(drops) > 0 && gen == d.generation.Load() {
+		d.describeConnections(drops)
 		if err := saveEvents(a.db, drops); err != nil {
 			a.storageError(err)
 			return
@@ -185,10 +197,19 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 		d.publish()
 		a.ops.Unlock()
 	}
+	if len(meters) > 0 {
+		defer func() {
+			if gen == d.generation.Load() {
+				if err := d.metrics.update(a.db, meters); err != nil {
+					a.storageError(err)
+				}
+			}
+		}()
+	}
 	if len(events) == 0 {
 		return
 	}
-	attributeSockets(events, cfg.Programs, processBaseName)
+	a.attributeDesktop(events, cfg.Programs, 0)
 	if gen != d.generation.Load() {
 		return
 	}

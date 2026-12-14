@@ -1,3 +1,4 @@
+import type { Facts } from './insights'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
 export const pages = {
@@ -5,6 +6,7 @@ export const pages = {
   traffic: 'Traffic log',
   alerts: 'Threats',
   apps: 'Applications',
+  devices: 'Devices',
   ids: 'IDS logs',
   library: 'Threat library',
   lists: 'Decision lists',
@@ -16,6 +18,7 @@ export const pages = {
 export type Page = keyof typeof pages
 export type Place = { city: string; country: string; lat: number; lon: number }
 export type Flow = Place & {
+  network?: Facts
   match: string
   evidence: string
   sha256: string
@@ -78,6 +81,16 @@ export type ProtectionEntry = {
 }
 export type Approval = { id: string; title: string; description: string; app: boolean }
 export type Desktop = {
+  deviceMode?: string
+  pairRequests?: number
+  history: {
+    records: number
+    previous: number
+    bytes: number
+    saved: number
+    issue?: string
+    loading: boolean
+  }
   strict: boolean
   strictMode: string
   trialUntil: number
@@ -190,7 +203,7 @@ export const titles: Record<keyof Config, string> = {
   intel: 'Database matching',
   refresh: 'Network list updates',
   downloads: 'Download checks',
-  programs: 'Application names',
+  programs: 'Identify applications',
   capture: 'Monitoring',
   ai: 'AI detection',
   autoBlock: 'Auto-block',
@@ -198,23 +211,41 @@ export const titles: Record<keyof Config, string> = {
   learning: 'Baseline learning',
   feedback: 'Reinforcement learning',
   phishing: 'Phishing detection',
-  dns: 'Hostname inspection',
+  dns: 'Use cached network names',
   sensitivity: 'Sensitivity',
   retention: 'Log retention',
 }
 
+// Never include private filter values (IPs, program names or hashes) in
+// URLs, WebView history or titles. Consume each in-memory navigation once.
+let nextRoute: { page: Page; filters: Params } | undefined
 export function route() {
-  const [name, search] = location.hash.replace(/^#\/?/, '').split('?')
+  const name = location.hash.replace(/^#\/?/, '').split('?')[0]
   const page: Page = Object.hasOwn(pages, name) ? (name as Page) : 'overview'
-  return { page, filters: Object.fromEntries(new URLSearchParams(search)) }
+  const filters: Params = nextRoute?.page === page ? nextRoute.filters : {}
+  nextRoute = undefined
+  return { page, filters }
 }
 export function go(page: Page, params?: Params) {
-  const search = params ? new URLSearchParams(params).toString() : ''
-  location.hash = '/' + page + (search ? '?' + search : '')
+  nextRoute = { page, filters: params ? { ...params } : {} }
+  const target = '#/' + page
+  if (location.hash === target) window.dispatchEvent(new Event('hashchange'))
+  else location.hash = target
+}
+export function clearNavigation() {
+  nextRoute = undefined
+  window.history.replaceState(null, '', location.pathname)
+  document.title = 'NetScope'
 }
 
+let sessionToken = ''
+export function setSessionToken(value: string) {
+  sessionToken = value
+}
 async function request(path: string, body?: unknown, signal?: AbortSignal) {
   const headers: Record<string, string> = { 'X-NetScope': '1' }
+  const ticket = sessionToken
+  if (ticket) headers['X-NetScope-Session'] = ticket
   const importing = typeof body === 'string'
   if (body !== undefined) headers['Content-Type'] = importing ? 'text/plain' : 'application/json'
   const resp = await fetch('/api/' + path, {
@@ -223,6 +254,8 @@ async function request(path: string, body?: unknown, signal?: AbortSignal) {
     body: importing ? body : JSON.stringify(body),
     signal,
   })
+  if (resp.status === 401 && ticket && ticket === sessionToken)
+    window.dispatchEvent(new Event('netscope-locked'))
   if (!resp.ok) {
     const error = await resp.json().catch(() => ({}))
     throw new Error(error.error || 'Request failed (' + resp.status + ')')

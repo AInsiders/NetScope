@@ -1,0 +1,23 @@
+{
+  "asnDate": "2026-11-01",
+  "vendorDate": "2026-12-14",
+  "ipv4Ranges": 459655,
+  "ipv6Ranges": 119798,
+  "networks": 86901,
+  "vendors": 54087,
+  "sources": {
+    "https://iptoasn.com/data/ip2asn-combined.tsv.gz": "1634a0e449f3ee11088bba85493447a51007b44dff3ac18328f1f2d9127c0a9e",
+    "https://standards-oui.ieee.org/oui/oui.csv": "0f3d3eee7c3a4cec2723b7554e10e1955bf3d86c71bc1491fb3bee21e34f622e",
+    "https://standards-oui.ieee.org/oui28/mam.csv": "d0991b6579a5a3886faab72c3b09a2121db38a8f88670b283803f7dade924f30",
+    "https://standards-oui.ieee.org/oui36/oui36.csv": "13bafdd96b6ff3d7a47f6e206afc8299d2d685428585702a9f8b0eb4e49ac75b",
+    "https://data.iana.org/rdap/ipv4.json": "f6ad30d1ebbd16fed6121e1eb54ae7db86edbf5e425345a040aa7893b0447d78",
+    "https://data.iana.org/rdap/ipv6.json": "3292eb71787b903f7a6798ff31f7f2239fb61ce346be142a3719ffa26deaf080",
+    "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry-1.csv": "eb6a86019369dfaa928ce6122a9ffa64a60478654ea3122efd146892695d955b",
+    "https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry-1.csv": "bf56772aef97fbf9b4a27c98b8511f2bb1ba96da4b9ccc12ab203a2496faba66"
+  },
+  "artifacts": {
+    "ipv4.bin.gz": "cd0e4605b7160fe46db949c64564d1e06c682f3cfe9772a584d57501f008515a",
+    "ipv6.bin.gz": "482aa8a5879806b4f2c1de6f6d2816c1ecc63a83365d503b4bb5e9edecea9fdb",
+    "labels.json.gz": "928aaa20b7ea970957eb0ee1ea38ff990350bc118063724294b6ba870a0dc2a1"
+  }
+}

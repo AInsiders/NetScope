@@ -185,13 +185,16 @@ func (d *desktopShield) access(op, id string) error {
 		if err != nil || (e.Interface != "Windows events" && e.Interface != "TCP table" && e.Interface != "Windows firewall") {
 			return errors.New("choose a connection from this device")
 		}
+		if ip, parseErr := netip.ParseAddr(e.Remote); parseErr != nil || ip.Unmap().IsLoopback() {
+			return errors.New("choose a non-loopback connection")
+		}
 		if op == "approve-app" {
 			if d.identify == nil || e.PID <= 4 || e.Program == "" {
 				return errors.New("use Choose app to verify this executable")
 			}
-			app := d.identify(e.PID, e.Program)
+			app := d.observedIdentity(e)
 			if app == "" {
-				return errors.New("that process has ended. Use Choose app to select the executable")
+				return errors.New("that process ended or changed. Use Choose app to verify the executable")
 			}
 			return d.addApproval(approval{Application: app})
 		}

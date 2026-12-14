@@ -22,12 +22,15 @@ type filterLease struct {
 	until time.Time
 }
 type windowsShield struct {
-	dynamic *windowsGuard
-	rules   map[applicationFilter]filterLease
-	recent  []time.Time
-	strict  *wf.Session
-	trial   time.Time
-	report  *dropReader
+	managed      *wf.Session
+	managedApps  []string
+	managedUntil time.Time
+	dynamic      *windowsGuard
+	rules        map[applicationFilter]filterLease
+	recent       []time.Time
+	strict       *wf.Session
+	trial        time.Time
+	report       *dropReader
 }
 
 func newWindowsShield() (*windowsShield, error) {
@@ -43,6 +46,10 @@ func (w *windowsShield) close() error {
 	if w.strict != nil {
 		err = w.strict.Close()
 		w.strict = nil
+	}
+	if w.managed != nil {
+		err = errors.Join(err, w.managed.Close())
+		w.managed = nil
 	}
 	if w.report != nil {
 		w.report.close()
@@ -100,6 +107,11 @@ func (w *windowsShield) remove(v applicationFilter) error {
 	return nil
 }
 func (w *windowsShield) expire(now time.Time) error {
+	if w.managed != nil && !now.Before(w.managedUntil) {
+		if err := w.setManaged(nil, now); err != nil {
+			return err
+		}
+	}
 	if w.strict != nil && !w.trial.IsZero() && !now.Before(w.trial) {
 		if err := w.restrict("", nil); err != nil {
 			return err
@@ -342,13 +354,7 @@ func (r *dropReader) read() ([]networkSignal, error) {
 		if inbound {
 			src, dst = peer, local
 		}
-		name := ""
-		if v.AppID != "" {
-			name = filepath.Base(v.AppID)
-			if len(name) > 200 {
-				name = ""
-			}
-		}
+		name := reportAppID(v.AppID)
 		out = append(out, networkSignal{TS: v.Timestamp.UnixMilli(), Src: src, Dst: dst, Inbound: inbound, UDP: v.IPProtocol == 17, Drop: true, Program: name})
 		if v.Timestamp.After(newest) {
 			newest = v.Timestamp

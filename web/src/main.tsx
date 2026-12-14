@@ -1,3 +1,7 @@
+import { DeviceCenter, DeviceNotice } from './devices'
+import { AccessGate, LockButton } from './access'
+import { MonitorSmartphone } from 'lucide-react'
+import { Neighbors, AddressSearch } from './insights'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -64,6 +68,7 @@ const nav: [string, [Page, LucideIcon][]][] = [
       ['traffic', ArrowDownUp],
       ['alerts', ShieldAlert],
       ['apps', AppWindow],
+      ['devices', MonitorSmartphone],
     ],
   ],
   [
@@ -101,6 +106,9 @@ function Sidebar({ close, mobile }: { close: () => void; mobile: boolean }) {
       {key === 'alerts' && overview.pending > 0 && (
         <span className="nav-counter">{overview.pending > 99 ? '99+' : overview.pending}</span>
       )}
+      {key === 'devices' && !!s.desktop.pairRequests && (
+        <span className="nav-counter">{s.desktop.pairRequests}</span>
+      )}
       {key === 'ids' && s.ids.state === 'error' && <CircleAlert size={14} className="warn-icon" />}
     </a>
   )
@@ -130,6 +138,7 @@ function Sidebar({ close, mobile }: { close: () => void; mobile: boolean }) {
         </div>
         <div className="sidebar-foot">
           {link('settings', Settings2)}
+          <LockButton />
           <IconButton
             label="Help and setup"
             onClick={() => {
@@ -332,8 +341,8 @@ function DeviceModal({ close }: { close: () => void }) {
           <Info label="Blocked attempts">{count(s.desktop.denied)} reported by Windows</Info>
         </div>
         <p className="note">
-          The traffic log stays in memory. Learning, approvals and decisions are encrypted for your Windows
-          account.
+          Connection history is kept for up to 30 days. History, learning, approvals and decisions are
+          encrypted for your Windows account.
         </p>
       </div>
     </Modal>
@@ -400,6 +409,14 @@ function Screen({ initial }: { initial: Record<string, string> }) {
       return <Traffic scope="alerts" initial={initial} />
     case 'apps':
       return <AppsPage />
+    case 'devices':
+      return (
+        <div className="vertical">
+          <DeviceCenter />
+          <AddressSearch />
+          <Neighbors />
+        </div>
+      )
     case 'library':
       return <LibraryPage initial={initial} />
     case 'lists':
@@ -519,6 +536,7 @@ function App() {
   if (error) problem = 'Could not refresh. ' + error
   else if (s.storageError || s.lastRuleError) problem = s.storageError || s.lastRuleError
   else if (s.guardIssue) problem = s.guardIssue
+  else if (s.desktop.history.issue) problem = s.desktop.history.issue
   else if (s.desktop.saveIssue) problem = s.desktop.saveIssue
   else if (['error', 'partial'].includes(s.capture.state)) problem = s.capture.message
   else if (s.ids.state === 'error') problem = s.ids.message
@@ -554,6 +572,7 @@ function App() {
             </div>
           )}
           <Issues />
+          <DeviceNotice />
           {page === 'overview' && <ProtectionBar />}
           <Screen key={page + JSON.stringify(filters)} initial={filters} />
         </div>
@@ -574,4 +593,8 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <AccessGate>
+    <App />
+  </AccessGate>,
+)

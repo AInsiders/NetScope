@@ -434,7 +434,7 @@ func (a *App) updateSettings(patch []byte) error {
 		// JSON field matching by itself is case-insensitive.
 		for k := range raw {
 			switch k {
-			case "intel", "refresh", "programs", "feedback", "capture", "ai", "ids", "learning", "sensitivity":
+			case "intel", "refresh", "programs", "feedback", "capture", "ai", "ids", "learning", "sensitivity", "dns":
 			default:
 				return errors.New("setting is unavailable in this desktop session")
 			}
@@ -502,6 +502,15 @@ func (a *App) updateSettings(patch []byte) error {
 	if d := a.desktop; d != nil {
 		if _, ok := raw["refresh"]; ok {
 			d.feedChoice = true
+		}
+		if !s.Capture {
+			d.context.Store(nil)
+		} else if !s.DNS && old.DNS {
+			if prior := d.context.Load(); prior != nil {
+				redacted := *prior
+				redacted.Names = nil
+				d.context.Store(&redacted)
+			}
 		}
 		clear(d.first)
 		d.reconcile(time.Now().UnixMilli())
@@ -572,6 +581,9 @@ func (a *App) ingest(events []Event, actionable bool) error {
 	if len(events) == 0 {
 		return nil
 	}
+	if a.desktop != nil {
+		a.desktop.describeConnections(events)
+	}
 	var blocks []blockRequest
 	for i := range events {
 		e := &events[i]
@@ -589,6 +601,10 @@ func (a *App) ingest(events []Event, actionable bool) error {
 			if !ok || a.temporary[e.Remote].scope != current {
 				rule = ""
 			}
+		}
+		if a.desktop != nil && e.Facts != nil && e.Facts.Area == "device" {
+			a.mu.Unlock()
+			continue
 		}
 		packet := e.Origin == "Capture" || e.Origin == "Socket"
 		originalCritical := e.Severity == "critical" && (e.Origin == "Snort" || e.Origin == "Suricata")

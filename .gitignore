@@ -21,6 +21,12 @@ __pycache__/
 *.har
 *.cap
 *.dmp
+*.dpapi
+*.wixobj
+*.wixpdb
+*.msi
+*.syso
+/web/dist/
 *.test
 *.exe
 /netscope

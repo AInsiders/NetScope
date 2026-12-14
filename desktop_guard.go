@@ -20,6 +20,7 @@ const repeatWindow = 2 * time.Minute
 const maxRemembered = 1024
 
 type networkSignal struct {
+	Meter        *flowMeter `json:",omitempty"`
 	TS           int64
 	PID          uint32
 	Src, Dst     netip.AddrPort
@@ -134,6 +135,9 @@ func (m threatMemory) entry() protectionEntry {
 }
 
 type desktopState struct {
+	DeviceMode    string            `json:"deviceMode,omitempty"`
+	PairRequests  int               `json:"pairRequests,omitempty"`
+	History       historyStatus     `json:"history"`
 	Strict        bool              `json:"strict"`
 	StrictMode    string            `json:"strictMode"`
 	TrialUntil    int64             `json:"trialUntil"`
@@ -164,8 +168,15 @@ type activeFilter struct {
 	reason       string
 }
 type desktopShield struct {
+	devices                     *deviceCenter
+	udpPorts                    func() ([]socketEntry, error)
+	context                     atomic.Pointer[networkContext]
+	registry                    registryCache
+	history                     *trafficHistory
+	metrics                     trafficMeters
 	alertGroups                 map[string]int64 // guarded by App.mu
 	app                         *App
+	files                       *sourceOps
 	identify                    func(uint32, string) string
 	open                        func(context.Context) (shieldSession, error)
 	snapshot                    func() (snapshot, error)
@@ -212,6 +223,20 @@ func attachDesktop(a *App) *desktopShield {
 }
 func (d *desktopShield) publish() {
 	s := d.state
+	if d.devices != nil {
+		switch d.devices.mode.Load() {
+		case 1:
+			s.DeviceMode = "manager"
+		case 2:
+			s.DeviceMode = "sharing"
+		case 3:
+			s.DeviceMode = "both"
+		}
+		s.PairRequests = int(d.devices.requests.Load())
+	}
+	if d.history != nil {
+		s.History = d.history.status()
+	}
 	s.Approvals = d.items()
 	s.Active = make([]protectionEntry, 0, len(d.active))
 	s.Remembered = make([]protectionEntry, 0, len(d.memory))
@@ -407,6 +432,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 	// Only the two trusted Windows inputs can call this. Imported or replayed
 	// records, files and user-supplied log entries have no execution path.
 	a := d.app
+	d.metrics.record(events)
 	a.ops.Lock()
 	defer a.ops.Unlock()
 	if d.closed || !a.settings().Capture {
@@ -451,7 +477,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 		if !listed && choice.Choice != "threat" && e.Severity == "" {
 			continue
 		}
-		f := applicationFilter{target, d.identify(e.PID, e.Program)}
+		f := applicationFilter{target, d.observedIdentity(e)}
 		if !f.valid() || !strings.EqualFold(f.program(), e.Program) {
 			continue
 		}
@@ -509,7 +535,7 @@ func (d *desktopShield) decisionChanged(dec Decision, e *Event) {
 	if dec.Choice == "threat" && e != nil && (e.Interface == "Windows events" || e.Interface == "TCP table") {
 		if _, ok := d.observed[e.ID]; !ok && d.identify != nil && e.PID > 4 && e.Program != "" && now-e.TS < 120000 {
 			if target, valid := serviceScope(*e); valid && target.Direction == e.Direction && target.Port == uint16(e.DPort) {
-				f := applicationFilter{target, d.identify(e.PID, e.Program)}
+				f := applicationFilter{target, d.observedIdentity(*e)}
 				if f.valid() && strings.EqualFold(e.Program, f.program()) {
 					d.observed[e.ID] = f
 				}

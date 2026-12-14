@@ -226,7 +226,7 @@ type shellExecuteInfo struct {
 	Process                           windows.Handle
 }
 
-func launchGuard(id string) (windows.Handle, error) {
+func launchGuard(id, flag string) (windows.Handle, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return 0, err
@@ -239,7 +239,7 @@ func launchGuard(id string) (windows.Handle, error) {
 	info := shellExecuteInfo{
 		Mask: 0x40 | 0x100 | 0x400, // NOCLOSEPROCESS | NOASYNC | FLAG_NO_UI (errors only)
 		Verb: windows.StringToUTF16Ptr("runas"), File: windows.StringToUTF16Ptr(exe),
-		Parameters: windows.StringToUTF16Ptr(guardFlag + " " + id + " " + strconv.Itoa(os.Getpid())),
+		Parameters: windows.StringToUTF16Ptr(flag + " " + id + " " + strconv.Itoa(os.Getpid())),
 		Show:       windows.SW_HIDE,
 	}
 	info.Size = uint32(unsafe.Sizeof(info))
@@ -247,19 +247,20 @@ func launchGuard(id string) (windows.Handle, error) {
 	runtime.KeepAlive(&info)
 	if ok == 0 || info.Process == 0 {
 		if errors.Is(why, windows.ERROR_CANCELLED) {
-			return 0, errors.New("Windows approval was cancelled. TCP monitoring continues")
+			return 0, errors.New("Windows approval was cancelled")
 		}
-		return 0, fmt.Errorf("Windows could not start protection (%v)", why)
+		return 0, fmt.Errorf("Windows could not open the administrator prompt (%v)", why)
 	}
 	return info.Process, nil
 }
 
 type shieldRequest struct {
-	Action string
-	Filter applicationFilter `json:",omitzero"`
-	Until  int64             `json:",omitempty"`
-	Mode   string            `json:",omitempty"`
-	Items  []approval        `json:",omitempty"`
+	Managed []string `json:",omitempty"`
+	Action  string
+	Filter  applicationFilter `json:",omitzero"`
+	Until   int64             `json:",omitempty"`
+	Mode    string            `json:",omitempty"`
+	Items   []approval        `json:",omitempty"`
 }
 type shieldResult struct {
 	Error string `json:",omitempty"`
@@ -272,6 +273,12 @@ type windowsClient struct {
 }
 
 func openShieldSession(ctx context.Context) (shieldSession, error) {
+	return openDesktopHelper(ctx, guardFlag)
+}
+func openDesktopHelper(ctx context.Context, flag string) (*windowsClient, error) {
+	if flag != guardFlag && flag != setupFlag {
+		return nil, errors.New("invalid helper")
+	}
 	var nonce [16]byte
 	if _, err := rand.Read(nonce[:]); err != nil {
 		return nil, err
@@ -281,7 +288,7 @@ func openShieldSession(ctx context.Context) (shieldSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	proc, err := launchGuard(id)
+	proc, err := launchGuard(id, flag)
 	if err != nil {
 		p.close()
 		return nil, err
@@ -298,16 +305,16 @@ func openShieldSession(ctx context.Context) (shieldSession, error) {
 		return nil, ctx.Err()
 	}
 	if _, err = p.step("connect", nil, 10000); err != nil {
-		return nil, errors.New("Windows protection did not connect. Approve the prompt with this Windows account")
+		return nil, errors.New("The Windows helper could not connect. Approve the prompt using the same Windows administrator account")
 	}
 	expected, err := windows.GetProcessId(proc)
 	var actual uint32
 	if err != nil || expected == 0 || windows.GetNamedPipeClientProcessId(p.handle, &actual) != nil || actual != expected {
-		return nil, errors.New("could not verify the Windows protection helper")
+		return nil, errors.New("could not verify the Windows helper")
 	}
 	var ready shieldResult
 	if err = p.read(&ready); err != nil {
-		return nil, errors.New("Windows protection did not finish starting")
+		return nil, errors.New("The Windows helper did not finish starting")
 	}
 	if ready.Error != "" {
 		return nil, errors.New(ready.Error)
@@ -338,6 +345,10 @@ func (c *windowsClient) Apply(f applicationFilter, until time.Time) error {
 }
 func (c *windowsClient) Remove(f applicationFilter) error {
 	_, err := c.send(shieldRequest{Action: "remove", Filter: f})
+	return err
+}
+func (c *windowsClient) SetManaged(apps []string) error {
+	_, err := c.send(shieldRequest{Action: "managed", Managed: apps})
 	return err
 }
 func (c *windowsClient) Restrict(mode string, items []approval) error {

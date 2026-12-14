@@ -27,6 +27,12 @@ import (
 // This entry point never starts the browser server or parses collector flags.
 // WebView2 forwards asset and API requests straight to the in-process handler.
 func main() {
+	if len(os.Args) == 4 && os.Args[1] == setupFlag {
+		if runAccessHelper(os.Args[2], os.Args[3]) != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 4 && os.Args[1] == guardFlag {
 		if runShieldHelper(os.Args[2], os.Args[3]) != nil {
 			os.Exit(1)
@@ -118,24 +124,81 @@ func runDesktop() error {
 	}
 	d := attachDesktop(a)
 	d.identify = processIdentity
+	d.files = windowsSourceOps()
+	d.udpPorts = windowsUDPPorts
 	d.open = openShieldSession
-	if err := d.connectStorage(filepath.Join(dir, "NetScope", "learning.v1.dpapi")); err != nil {
-		d.broken = true
-		d.state.SaveIssue = "Could not open the saved learning profile. The original file is untouched. Protection is paused."
-		d.publish()
-	}
 	var started atomic.Bool
 	defer func() {
 		if started.Load() {
 			d.shutdown()
+			if d.history != nil {
+				d.history.close()
+			}
 		}
 	}()
 	ctx, cancel := context.WithCancel(context.Background())
 	var workers sync.WaitGroup
-	defer func() { cancel(); workers.Wait() }()
+	access := &desktopAccess{load: readAccessRecord, enroll: enrollAccess}
+	defer func() { cancel(); access.close(); workers.Wait() }()
 	start := func(fn func(context.Context)) {
 		workers.Add(1)
 		go func() { defer workers.Done(); fn(ctx) }()
+	}
+	access.first = func(key []byte) error {
+		local := filepath.Join(dir, "NetScope")
+		learning, err := secureStorage(key, "learning", protectProfile)
+		if err != nil {
+			return errAccessStore
+		}
+		records, err := secureStorage(key, "connections", protectProfile)
+		if err != nil {
+			return errAccessStore
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		devices, err := secureStorage(key, "devices", protectProfile)
+		if err != nil {
+			return errAccessStore
+		}
+		d.devices, err = storedDeviceCenter(d, filepath.Join(local, "devices.v2.dpapi"), devices, access.unlocked.Load)
+		if err != nil {
+			d.devices = &deviceCenter{desktop: d, fatal: "The pairing file could not be verified. No devices are connected and it has not been replaced."}
+		}
+		started.Store(true)
+		d.history = newTrafficHistory(a.db, filepath.Join(local, "History", "connections.v1.db"), records)
+		if err = d.connectStorage(filepath.Join(local, "learning.v1.dpapi"), learning); err != nil {
+			d.broken = true
+			d.state.SaveIssue = "Could not open the saved learning profile. The original file is untouched. Protection is paused."
+		}
+		d.publish()
+		start(func(context.Context) { _ = referenceBook() })
+		request := d.wantProtection || startRequested
+		start(d.run)
+		start(d.history.run)
+		start(func(ctx context.Context) { d.devices.run(ctx, windowsDeviceNetworks) })
+		start(func(ctx context.Context) { d.refreshContext(ctx, windowsNetworkContext) })
+		start(a.refreshLoop)
+		if request && !d.broken {
+			start(func(ctx context.Context) { _ = d.start(ctx) })
+		}
+		start(func(ctx context.Context) {
+			for i := 0; i < 20 && d.context.Load() == nil && a.settings().Capture; i++ {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(50 * time.Millisecond):
+				}
+			}
+			a.supervise(ctx, func(s Settings) bool { return s.Capture }, func(ctx context.Context) error {
+				return a.observe(ctx, "Windows network monitor.")
+			}, a.captureStatus, 10*time.Second)
+		})
+		start(a.maintenance)
+		if nativeLogPicker != nil {
+			start(a.idsLoop)
+		}
+		return nil
 	}
 	width, height := desktopSize()
 	var mu sync.Mutex
@@ -150,14 +213,17 @@ func runDesktop() error {
 			CustomTheme:         &winopt.ThemeSettings{DarkModeTitleBar: winopt.RGB(14, 20, 29), DarkModeTitleBarInactive: winopt.RGB(14, 20, 29), DarkModeTitleText: winopt.RGB(240, 244, 251), DarkModeTitleTextInactive: winopt.RGB(176, 191, 207), DarkModeBorder: winopt.RGB(44, 55, 68), DarkModeBorderInactive: winopt.RGB(44, 55, 68)},
 		},
 		DragAndDrop: &options.DragAndDrop{DisableWebViewDrop: true},
-		AssetServer: &assetserver.Options{Handler: desktopHTTP(ctx, a.handler(""))},
+		AssetServer: &assetserver.Options{Handler: desktopHTTP(ctx, a.handler(""), access)},
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: "59bbcc25-3957-4915-89b9-d55e893d231d",
 			OnSecondInstanceLaunch: func(_ options.SecondInstanceData) {
+				access.relock()
 				mu.Lock()
 				current := active
 				mu.Unlock()
 				if current != nil {
+					wruntime.WindowHide(current)
+					wruntime.WindowReloadApp(current)
 					wruntime.WindowUnminimise(current)
 					wruntime.WindowShow(current)
 				}
@@ -165,7 +231,6 @@ func runDesktop() error {
 		},
 		OnStartup: func(appCtx context.Context) {
 			mu.Lock()
-			started.Store(true)
 			active = appCtx
 			mu.Unlock()
 			// A real user window remains unelevated. Only the dedicated helper
@@ -180,21 +245,9 @@ func runDesktop() error {
 				return localAppID(path)
 			}
 			d.alert = desktopAttention
-			request := d.wantProtection || startRequested
-			start(d.run)
-			start(a.refreshLoop)
-			if request && !d.broken {
-				start(func(ctx context.Context) { _ = d.start(ctx) })
-			}
 			start(func(ctx context.Context) {
-				a.supervise(ctx, func(s Settings) bool { return s.Capture }, func(ctx context.Context) error {
-					return a.observe(ctx, "Windows network monitor.")
-				}, a.captureStatus, 10*time.Second)
+				access.watchDesktop(ctx, func() { wruntime.WindowReloadApp(appCtx) })
 			})
-			start(a.maintenance)
-			if nativeLogPicker != nil {
-				start(a.idsLoop)
-			}
 		},
 		OnShutdown: func(context.Context) { mu.Lock(); active = nil; mu.Unlock(); cancel() },
 	})
@@ -233,9 +286,9 @@ func verifyDesktopAssets() error {
 	return nil
 }
 
-// The desktop has no externally reachable service. Limit the internal
+// The desktop dashboard is never served on the LAN. Limit the internal
 // renderer to its own assets and the endpoints that appear in this edition.
-func desktopHTTP(ctx context.Context, app http.Handler) http.Handler {
+func desktopHTTP(ctx context.Context, app http.Handler, access *desktopAccess) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ctx.Err() != nil {
 			http.Error(w, "Closing", 503)
@@ -250,9 +303,12 @@ func desktopHTTP(ctx context.Context, app http.Handler) http.Handler {
 				reject(w, 403, errors.New("missing desktop header"))
 				return
 			}
+			if access.intercept(w, r.WithContext(ctx)) {
+				return
+			}
 			switch r.Method + " " + r.URL.Path {
-			case "GET /api/flow-explanation", "GET /api/access-preview", "GET /api/programs", "GET /api/overview", "GET /api/system", "GET /api/library", "GET /api/catalog", "GET /api/lists", "GET /api/events", "GET /api/export", "GET /api/actions", "GET /api/filters", "GET /api/learning",
-				"POST /api/desktop", "POST /api/settings", "POST /api/lookup", "POST /api/list", "POST /api/review", "POST /api/filter", "POST /api/forget", "POST /api/reset-learning", "POST /api/ids/choose", "POST /api/ids/import":
+			case "GET /api/devices", "GET /api/research", "GET /api/neighbors", "GET /api/context", "GET /api/endpoints", "GET /api/app-source", "GET /api/flow-explanation", "GET /api/access-preview", "GET /api/programs", "GET /api/overview", "GET /api/system", "GET /api/library", "GET /api/catalog", "GET /api/lists", "GET /api/events", "GET /api/export", "GET /api/actions", "GET /api/filters", "GET /api/learning",
+				"POST /api/devices", "POST /api/registry", "POST /api/clear-history", "POST /api/app-folder", "POST /api/desktop", "POST /api/settings", "POST /api/lookup", "POST /api/list", "POST /api/review", "POST /api/filter", "POST /api/forget", "POST /api/reset-learning", "POST /api/ids/choose", "POST /api/ids/import":
 			default:
 				reject(w, 404, errors.New("unavailable in the desktop monitor"))
 				return

@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock3,
   FilePlus2,
+  FolderSearch,
   History,
   Info as InfoIcon,
   ListChecks,
@@ -37,7 +38,8 @@ import {
   type ProtectionEntry,
   type Actions,
 } from './data'
-import { Empty, ErrorBox, IconButton, Info, Panel, Spinner, Toggle } from './ui'
+import { Empty, ErrorBox, IconButton, Info, Modal, Panel, Spinner, Toggle } from './ui'
+import { ConnectionSource } from './source'
 
 function useGuard() {
   const { notify, refresh } = useApp()
@@ -163,7 +165,7 @@ export function ProtectionBar() {
             : 'Monitoring this PC'
   let detail = live ? 'Windows events · TCP and UDP' : 'TCP snapshots every 2 seconds'
   if (!s.config.capture) detail = 'Resume monitoring to check new activity'
-  if (!on && !s.config.programs) detail = 'Turn on application names in Settings to enable protection'
+  if (!on && !s.config.programs) detail = 'Turn on Identify applications in Settings to enable protection'
   if (on && !s.feedFresh) detail += ' · List is out of date'
   if (!on && ready) detail += ' · Enable protection for event monitoring and automatic blocks'
   return (
@@ -766,6 +768,9 @@ export function ProtectionPage() {
 }
 type Program = {
   program: string
+  image?: string
+  folder?: string
+  eventId?: number
   inbound: number
   outbound: number
   peers: number
@@ -777,11 +782,21 @@ export function AppsPage() {
   const { revision, span, system: s } = useApp()
   const { value: list, error, loading } = useData<Program[]>('programs?window=' + span, revision, 4000)
   const [search, type] = useState('')
+  const [selected, select] = useState<Program>()
+  const traffic = (p: Program) =>
+    go('traffic', {
+      ...(p.program ? { program: p.program } : { unidentified: '1' }),
+      ...(p.image && s.config.programs ? { image: p.image } : {}),
+      window: span,
+    })
   const [mode, set] = useState('all')
   const shown = (list || []).filter(
     (p) =>
       (mode === 'all' || (mode === 'alerts' ? p.alerts > 0 : p.denied > 0)) &&
-      (p.program || 'Unidentified').toLowerCase().includes(search.trim().toLowerCase()),
+      [p.program || 'Unidentified', s.config.programs ? p.folder : '']
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   )
   const most = Math.max(1, ...shown.map((p) => p.inbound + p.outbound))
   return (
@@ -815,8 +830,8 @@ export function AppsPage() {
           <label>
             <Search size={15} />
             <input
-              aria-label="Search applications"
-              placeholder="Search applications"
+              aria-label="Search applications and folders"
+              placeholder="Search apps or folders"
               value={search}
               onChange={(e) => type(e.currentTarget.value)}
             />
@@ -847,21 +862,44 @@ export function AppsPage() {
               </thead>
               <tbody>
                 {shown.map((p) => (
-                  <tr
-                    key={p.program}
-                    onClick={() =>
-                      go('traffic', {
-                        ...(p.program ? { program: p.program } : { unidentified: '1' }),
-                        window: span,
-                      })
-                    }
-                  >
+                  <tr key={p.program + '-' + (p.image || '')} onClick={() => traffic(p)}>
                     <td>
-                      <button className="app-name">
-                        <AppWindow size={16} />
-                        {p.program || 'Unidentified'}
-                        <ChevronRight size={13} />
-                      </button>
+                      <div className="application-entry">
+                        <button
+                          className="app-name"
+                          title={s.config.programs ? p.folder : undefined}
+                          aria-label={
+                            'View traffic for ' +
+                            (p.program || 'unidentified apps') +
+                            (s.config.programs && p.folder ? ' in ' + p.folder : '')
+                          }
+                        >
+                          <AppWindow size={16} />
+                          <span>
+                            <bdi>{p.program || 'Unidentified'}</bdi>
+                            {s.config.programs && (
+                              <small dir="ltr">{p.folder || 'Location unavailable'}</small>
+                            )}
+                          </span>
+                          <ChevronRight size={13} />
+                        </button>
+                        {!!p.eventId && s.config.programs && (
+                          <IconButton
+                            className="app-location"
+                            label={
+                              'App details for ' +
+                              (p.program || 'unidentified app') +
+                              (p.folder ? ' in ' + p.folder : '')
+                            }
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              select(p)
+                            }}
+                          >
+                            <FolderSearch size={17} />
+                          </IconButton>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <div className="mini-load">
@@ -882,12 +920,28 @@ export function AppsPage() {
           </div>
         )}
         <div className="panel-foot">
-          <span>Grouped by executable name. A short-lived or protected process may be unidentified.</span>
+          <span>
+            Select an app to see its traffic. Use the folder icon for details about its latest connection.
+          </span>
           <button className="inline-action" onClick={() => go('traffic', { window: span })}>
             All traffic <ArrowRight size={15} />
           </button>
         </div>
       </Panel>
+      {!!selected?.eventId && (
+        <Modal
+          title="Application details"
+          eyebrow={'Latest activity · ' + dateTime(selected.last)}
+          onClose={() => select(undefined)}
+          footer={
+            <button className="button primary" onClick={() => traffic(selected)}>
+              View traffic <ArrowRight size={16} />
+            </button>
+          }
+        >
+          <ConnectionSource key={selected.eventId} id={selected.eventId} />
+        </Modal>
+      )}
     </div>
   )
 }

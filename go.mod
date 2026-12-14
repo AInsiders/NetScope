@@ -6,6 +6,8 @@ require (
 	github.com/gopacket/gopacket v1.8.1
 	github.com/oschwald/maxminddb-golang/v2 v2.10.0
 	github.com/tailscale/wf v0.0.0-20261212053321-35af13fd7bc2
+	github.com/yusufpapurcu/wmi v1.2.4
+	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
@@ -33,7 +35,6 @@ require (
 	github.com/tkrajina/go-reflector v0.5.8 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
 )
 
 require (

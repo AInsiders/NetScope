@@ -52,6 +52,7 @@ func (r *reports) poll(t *liveTrace, issue string, strict bool) shieldResult {
 	if t != nil {
 		result.State = t.status()
 		flows = t.queue
+		result.Batch = t.meters.drain(64)
 	}
 	result.State.Strict = strict
 	result.State.DropReports = r.available.Load()
@@ -120,6 +121,8 @@ func runShieldHelper(id, pidText string) error {
 			err = w.remove(request.Filter)
 		case "restrictions":
 			err = w.restrict(request.Mode, request.Items)
+		case "managed":
+			err = w.setManaged(request.Managed, time.Now())
 		case "keep":
 			err = w.keep()
 		default:

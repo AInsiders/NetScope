@@ -132,7 +132,11 @@ func TestDesktopWFPPlansNeverTouchOperatingSystem(t *testing.T) {
 func TestDesktopEncryptedProfile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "profile")
 	d, _ := testDesktop(t)
-	if err := d.connectStorage(path); err != nil {
+	protector, err := secureStorage(make([]byte, 32), "learning", protectProfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.connectStorage(path, protector); err != nil {
 		t.Fatal(err)
 	}
 	if err := d.addApproval(approval{Application: sampleOwner}); err != nil {
@@ -144,11 +148,11 @@ func TestDesktopEncryptedProfile(t *testing.T) {
 		t.Fatal("profile was not encrypted")
 	}
 	next, _ := testDesktop(t)
-	if err := next.connectStorage(path); err != nil || len(next.approved) != 1 {
+	if err := next.connectStorage(path, protector); err != nil || len(next.approved) != 1 {
 		t.Fatal("profile recovery", err)
 	}
 	data[len(data)/2] ^= 1
-	if _, err := protectProfile(data, false); err == nil {
+	if _, err := protector(data[len(protectedProfileHeader):], false); err == nil {
 		t.Fatal("tampering accepted")
 	}
 }
@@ -230,7 +234,7 @@ func TestDesktopWebViewAPI(t *testing.T) {
 	d, _ := testDesktop(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	h := desktopHTTP(ctx, d.app.handler(""))
+	h := desktopHTTP(ctx, d.app.handler(""), &desktopAccess{token: strings.Repeat("c", 64)})
 	observeForTest(t, d, socketSample("192.0.2.21", 50123, 100))
 	for _, tc := range []struct {
 		method, path, host, origin, body string
@@ -262,6 +266,7 @@ func TestDesktopWebViewAPI(t *testing.T) {
 	} {
 		req := httptest.NewRequest(tc.method, "http://"+tc.host+tc.path, strings.NewReader(tc.body))
 		req.Header.Set("Origin", tc.origin)
+		req.Header.Set("X-NetScope-Session", strings.Repeat("c", 64))
 		if tc.header {
 			req.Header.Set("X-NetScope", "1")
 		}

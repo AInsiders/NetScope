@@ -1,9 +1,35 @@
-NetScope Desktop 1.1.2  |  Windows x64
-Local build, unsigned
+NetScope Desktop 1.2.0  |  Windows x64
+Private evaluation build, unsigned
 
-Open NetScope from Start or your desktop. The portable NetScope.exe also
-opens this window directly. Use a standard Windows desktop session with
-Microsoft Edge WebView2 Runtime. No browser tab or terminal is needed.
+Install and unlock
+------------------
+Check the MSI against the release checksum. Run the MSI only if you trust
+this build. It installs into Program Files for all users. Windows requires
+administrator rights for installation or removal. Use the installed app
+from Start. The dashboard runs at normal privilege using WebView2.
+
+For an upgrade from a per-user 1.1.x build, close the old app, install the
+new MSI, verify the files in Program Files, then remove the older per-user
+MSI separately. The old package cannot automatically upgrade across scopes.
+Do not delete the NetScope folder in Local AppData. Valid previous learning
+and approval data is upgraded on the first successful unlock.
+
+Have a Windows administrator open NetScope normally to set a 12-digit PIN
+or a password of 13 to 256 characters. Confirm the entries and approve the
+separate Windows enrollment prompt using that same Windows administrator
+account. Choose a unique, hard-to-guess secret. There is no backup, reset
+link or recovery code. Forgetting the secret loses access to stored data.
+Keep it with the authorized administrator and never send it to a chat.
+
+Open the lock icon next to Settings to lock the dashboard. Reopening the
+app and locking your Windows session also lock the dashboard. Live work
+continues behind a locked dashboard after an initial unlock. Closing the
+program ends monitoring, device sharing and temporary NetScope rules.
+The lock is shared on this PC. Windows account profiles remain separate.
+Anyone who knows the secret can use controls in their own Windows session.
+Use separate standard accounts for children or staff. Windows administrators
+retain control. A user may still stop their own process or delete local
+files. This is not a tamper-proof system service or a managed kiosk.
 
 Start with the overview
 -----------------------
@@ -11,6 +37,11 @@ The dashboard checks current Windows adapter totals and TCP connections.
 Select an application to inspect its activity. Select a traffic row to see
 the process, evidence, current protection status and review choices.
 Open Protection for the incoming TCP count and Windows denial reports.
+Traffic log shows app paths when available, device and network context,
+earlier observations, local port information and possible related IDS
+events. Expand Network details for measured transfer counts where Windows
+provides them. A cached hostname or port is a clue, not proof of content.
+Use the IDS logs page to import or follow supported Snort or Suricata logs.
 Monitoring alone checks the TCP table every two seconds. This can miss
 very short connections.
 
@@ -69,18 +100,68 @@ restrictions are released. Turn off releases restrictions. Pause protection
 or close NetScope to end all NetScope rules. Approved-only mode never resumes
 automatically. No background protection remains after closing the app.
 
+Devices
+-------
+Open Devices on both PCs after unlocking. Discovery uses local IPv4
+multicast on one physical Ethernet or Wi-Fi network. Private and Domain
+profiles are eligible automatically. A Public network is excluded unless
+you explicitly trust that network in Discovery settings. Do this only on
+a network you control. A profile, adapter or subnet change may require
+new approval. Turn off discovery or remove the exception at any time.
+
+Nearby PCs see a pseudonymous key ID, a session identifier and network
+addresses. They receive no application list. Choose Manage this PC by the
+other device's ID or Share my apps. Compare both eight-digit codes and
+the roles in person. If they differ, cancel. Confirm on both screens
+within two minutes. Verified PCs reconnect automatically using their
+saved keys when open and reachable on the same selected network.
+
+A manager can group up to 64 paired PCs. Each PC can report to one
+manager. Only app names, opaque IDs, TCP counts, recent activity counts,
+availability, the chosen PC name and permission status are shared. App
+paths, remote destinations and connection histories stay local. Select
+Grant on the sharing PC to permit pausing a specific file. That PC needs
+Windows protection active. Pause requests apply to new connections. Allow
+removes only this paired pause. No Windows allow rule is installed. Up to
+16 approved apps can be managed per sharing PC. Some sensitive programs
+are excluded. On disconnect, temporary paired rules expire after missed
+updates, normally within 24 seconds. Revoke, Forget PC or turn discovery
+off to stop sharing. Forget on both sides before pairing again.
+
+Discovery uses UDP 50973 and mutual TLS 1.3 over TCP 50974 on the selected
+private IPv4 subnet. Client isolation, Windows firewall or VPN policy can
+prevent discovery or pairing. NetScope does not change those settings.
+The network cache below the PC list can include ordinary devices. It
+does not prove identity, app ownership or current presence.
+
 Privacy and updates
 -------------------
-No packet payloads, external scans or router administration are needed.
-Traffic and log details stay in memory. The dashboard keeps roughly the
-latest 100,000 records. Exported CSV files are private and can contain IP
-addresses and application names. Keep them secure.
+The local model, threat matches and traffic explanations work on this PC.
+NetScope uses Windows event metadata and filtering. It does not create a
+VPN, reroute traffic, install a root certificate or decrypt private messages.
+No tool can see every connection or guarantee detection of new attacks.
 
-Local settings, aggregate patterns, approvals, reviewed examples and
-remembered threats are encrypted for this Windows account in
-%LOCALAPPDATA%\NetScope\learning.v1.dpapi. Application approvals include
-the executable identity. No raw traffic log is stored in that profile.
+Under %LOCALAPPDATA%\NetScope, NetScope encrypts the following files with
+both Windows account protection and a key derived from the local secret.
+
+  History\connections.v1.db   Connection and IDS history, including paths
+  learning.v1.dpapi           Model, reviewed examples, decisions and rules
+  devices.v2.dpapi            Local pairing identity and peer permissions
+
+History holds up to 30 days, 100,000 records or 64 MiB. Traffic log opens
+on This session. Choose Saved + live for earlier sessions. Saved rows are
+for review only. Settings > Clear history erases live and saved rows, not
+the model, rules, pairings, source IDS files or any exported CSV files.
+Exports are unencrypted. They can contain IP addresses and app names.
 The WebView2 runtime uses a separate local application cache.
+
+Investigate an address from a traffic row or Devices. Local results use
+your log, cached addresses, threat data and bundled registry information.
+Cached DNS names can refer to many apps. MAC information is available only
+when seen on this network. Hardware addresses may be changed or randomized.
+An optional live registry lookup sends only the selected public IP to the
+named regional registry over HTTPS after confirmation. It does not contact
+the IP you are looking up. Registration and routing do not identify a person.
 
 When enabled, network updates download full HaGeZi IP and hostname lists
 from GitHub over HTTPS. No connection list is submitted. Matching uses the
@@ -94,4 +175,5 @@ Use AI learning to reset the model, Decision lists to remove labels, and
 Protection to manage approvals and remembered threats. The app does not
 install drivers, services or startup tasks. Close NetScope before replacing
 it or uninstalling it from Windows Installed apps. Uninstall leaves user
-profiles intact.
+profiles and the machine verifier intact. Reinstalling cannot reveal or
+reset the secret. No NetScope service runs when the app is closed.

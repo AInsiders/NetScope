@@ -147,6 +147,18 @@ func (a *App) handler(key string) http.Handler {
 			result = a.listDecisions()
 		case "/api/overview":
 			result, err = a.overview(ctx, q)
+		case "/api/research":
+			result, err = a.desktop.research(ctx, q.Get("q"))
+		case "/api/neighbors":
+			result, err = a.desktop.localDevices(ctx, q.Get("history") == "1")
+		case "/api/context":
+			result, err = a.desktop.connectionContext(ctx, q.Get("id"))
+		case "/api/endpoints":
+			result, err = a.desktop.localEndpoints()
+		case "/api/devices":
+			result, err = a.desktop.devicePage()
+		case "/api/app-source":
+			result, err = a.desktop.sourceInfo(ctx, q.Get("id"))
 		case "/api/flow-explanation":
 			result, err = a.desktop.explain(ctx, q.Get("id"))
 		case "/api/access-preview":
@@ -154,8 +166,15 @@ func (a *App) handler(key string) http.Handler {
 		case "/api/programs":
 			result, err = a.programs(ctx, q)
 		case "/api/events", "/api/export":
+			if q.Get("image") != "" && (a.desktop == nil || !a.settings().Programs) {
+				reject(w, 400, errors.New("application locations are unavailable"))
+				return
+			}
 			at := time.Now().UnixMilli()
 			f, e := makeFilter(q, at)
+			if e == nil {
+				e = a.extendFilter(&f, q)
+			}
 			if e != nil {
 				reject(w, 400, e)
 				return
@@ -249,6 +268,27 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 		} else {
 			result, err = a.familyAction(input)
 		}
+	case "/api/registry":
+		if a.desktop == nil || !p.Confirm {
+			err = errors.New("confirm this public registry lookup")
+		} else {
+			result, err = a.desktop.queryRegistry(r.Context(), p.IP)
+		}
+	case "/api/clear-history":
+		if a.desktop == nil || !p.Confirm || p.Action != "clear-connection-history" || a.desktop.history == nil {
+			err = errors.New("confirm clearing connection history")
+		} else {
+			err = a.desktop.clearConnections()
+		}
+	case "/api/devices":
+		result, err = a.desktop.deviceAction(b)
+	case "/api/app-folder":
+		var fields map[string]json.RawMessage
+		if a.desktop == nil || !p.Confirm || p.ID == 0 || json.Unmarshal(b, &fields) != nil || len(fields) != 2 || fields["id"] == nil || fields["confirm"] == nil {
+			err = errors.New("select a connection to show its location")
+		} else {
+			err = a.desktop.showSource(r.Context(), p.ID)
+		}
 	case "/api/desktop":
 		if a.desktop == nil || !p.Confirm {
 			err = errors.New("confirm this action in the Windows app")
@@ -324,13 +364,13 @@ func (a *App) export(ctx context.Context, w http.ResponseWriter, f filter) {
 	}
 	f.add("id<=?", maxID)
 	for offset := 0; ; offset += 1000 {
-		rows, err := a.db.QueryContext(ctx, "SELECT id,"+cols+" FROM events"+f.where+" ORDER BY "+f.order+" LIMIT 1000 OFFSET ?", append(f.args, offset)...)
+		rows, err := a.db.QueryContext(ctx, "SELECT "+f.projection()+" FROM "+f.table()+f.where+" ORDER BY "+f.order+" LIMIT 1000 OFFSET ?", append(f.args, offset)...)
 		if err != nil {
 			return
 		}
 		batch := []Event{}
 		for rows.Next() {
-			e, err := scanEvent(rows)
+			e, err := f.scan(rows)
 			if err != nil {
 				rows.Close()
 				return

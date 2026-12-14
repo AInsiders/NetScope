@@ -1,3 +1,4 @@
+import { HistoryControl } from './insights'
 import { useState, type ReactNode } from 'react'
 import {
   Activity,
@@ -516,7 +517,7 @@ export function SettingsPage() {
           />
           <Control
             name="programs"
-            description="Identify applications so temporary blocks can be limited to the right program."
+            description="Show the app, process ID and local executable path with each connection. Paths are kept in encrypted history and omitted from CSV exports."
           />
           <Control
             name="ids"
@@ -524,10 +525,11 @@ export function SettingsPage() {
               s.idsInput ? 'Read new alerts from your selected log.' : 'Choose a file in IDS logs to begin.'
             }
           />
-          <div className="panel-foot">
-            <span>Traffic log</span>
-            <b>In memory · 100,000 latest records</b>
-          </div>
+          <Control
+            name="dns"
+            description="Match addresses with possible names from the Windows DNS cache. No new lookups are sent."
+          />
+          <HistoryControl />
         </Panel>
         <Panel
           title="Threat detection"
@@ -563,14 +565,14 @@ export function SettingsPage() {
         />
         <Sensitivity />
         <div className="panel-foot">
-          <span>Learning, approvals and decisions are protected with your Windows account.</span>
+          <span>Your NetScope lock and Windows account protect saved data.</span>
           <button className="inline-action" onClick={() => go('ai')}>
             Learning details <ArrowRight size={14} />
           </button>
         </div>
       </Panel>
       <AuditLog />
-      <div className="desktop-version">NetScope Desktop · 1.1.2 · Windows x64</div>
+      <div className="desktop-version">NetScope Desktop · 1.2.0 · Windows x64</div>
     </div>
   )
 }
@@ -595,8 +597,9 @@ export function HelpPage() {
     <div className="vertical">
       <Guide title="Start here" icon={<Activity />}>
         <p>
-          NetScope opens on this PC’s network overview. Select a connection to see the process, endpoints and
-          evidence. Use Applications to check one program or Traffic log to investigate a specific address.
+          Unlock NetScope to open the network overview. Select a connection to see the app, endpoints and
+          evidence. In Applications, search by name or folder and select the folder icon for file details.
+          Some short-lived or protected processes have no available path.
         </p>
         <p>
           Enable protection to ask Windows for temporary filtering and connection events. You may see a
@@ -605,6 +608,38 @@ export function HelpPage() {
         </p>
         <button className="inline-action" onClick={() => go('firewall')}>
           Open protection <ArrowRight size={14} />
+        </button>
+      </Guide>
+      <Guide title="Locking and access" icon={<ShieldCheck />}>
+        <p>
+          Use the padlock by Settings to lock the window. After the first unlock, monitoring and approved
+          sharing continue while locked. Closing the app stops them. Opening it again requires your PIN or
+          password.
+        </p>
+        <p>
+          There’s no recovery code. Windows administrators control installation and removal. This app cannot
+          prevent a user from stopping their own process. Each Windows account keeps its own encrypted
+          records.
+        </p>
+      </Guide>
+      <Guide title="Pair Windows PCs" icon={<Network />}>
+        <p>
+          Open Devices on each PC. On a trusted Wi-Fi or Ethernet network, find the other PC by its short
+          NetScope ID. Choose which PC will manage the other. Compare all eight digits and confirm the roles
+          on both screens. Never approve an unexpected request.
+        </p>
+        <p>
+          After pairing, the manager sees app names and counts. Select Grant beside an app on the sharing PC
+          before its manager can pause new connections. Turn on Windows protection there for pauses. Allow
+          releases only that paired restriction.
+        </p>
+        <p>
+          Windows Public networks stay excluded unless you trust that specific network in Discovery settings.
+          Keep both PCs open after unlocking. Firewalls or guest isolation may prevent pairing. NetScope does
+          not change these settings.
+        </p>
+        <button className="inline-action" onClick={() => go('devices')}>
+          Review paired devices <ArrowRight size={14} />
         </button>
       </Guide>
       <Guide title="What gets checked" icon={<Network />}>
@@ -665,7 +700,8 @@ export function HelpPage() {
           not override approved-only restrictions.
         </p>
         <p>
-          NetScope keeps current traffic and imported logs in memory. It saves aggregate patterns, reviewed
+          NetScope encrypts connection and IDS history on this PC. It keeps up to 30 days, 100,000 records or
+          64 MiB. Use Clear history in Settings to erase these records. It saves aggregate patterns, reviewed
           examples, settings, remembered threats and approvals under your Windows account. Use AI learning to
           reset the model. Use Protection and Decision lists to remove saved rules separately.
         </p>

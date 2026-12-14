@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"golang.org/x/sys/windows"
 	"io"
@@ -55,13 +56,19 @@ func writePrivateFile(path string, data []byte) error {
 	}
 	return os.Rename(tmp, path)
 }
-func (d *desktopShield) connectStorage(path string) error {
+
+const protectedProfileHeader = "NetScope/controller/v2\x00"
+
+func (d *desktopShield) connectStorage(path string, protector dataProtector) error {
+	if protector == nil {
+		return errAccessStore
+	}
 	d.store = func(data []byte) error {
-		encrypted, err := protectProfile(data, true)
+		encrypted, err := protector(data, true)
 		if err != nil {
 			return err
 		}
-		return writePrivateFile(path, encrypted)
+		return writePrivateFile(path, append([]byte(protectedProfileHeader), encrypted...))
 	}
 	f, err := os.Open(path)
 	if os.IsNotExist(err) {
@@ -70,15 +77,29 @@ func (d *desktopShield) connectStorage(path string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 	encrypted, err := io.ReadAll(io.LimitReader(f, maxProfileBytes+(1<<20)+1))
+	f.Close()
 	if err != nil {
 		return err
 	}
-	raw, err := protectProfile(encrypted, false)
+	var raw []byte
+	legacy := !bytes.HasPrefix(encrypted, []byte(protectedProfileHeader))
+	if legacy {
+		// Upgrade an existing valid Windows account profile only after the
+		// machine lock was opened. Never retry a v2 record as a v1 profile.
+		raw, err = protectProfile(encrypted, false)
+	} else {
+		raw, err = protector(encrypted[len(protectedProfileHeader):], false)
+	}
 	if err != nil {
 		return err
 	}
 	defer clear(raw)
-	return d.restoreProfile(raw)
+	if err = d.restoreProfile(raw); err != nil {
+		return err
+	}
+	if legacy {
+		return d.store(raw)
+	}
+	return nil
 }

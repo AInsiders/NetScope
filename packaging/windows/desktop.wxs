@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
- <Product Id="56D591D7-9BA0-4A48-A07C-A7233B669DFF" UpgradeCode="6CDA7E3E-B431-4F4E-A81F-ED58254FF14F"
-          Name="NetScope" Manufacturer="NetScope" Language="1033" Version="1.1.2">
-  <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Description="NetScope Desktop for Windows x64"/>
+ <Product Id="7C4929AF-06C4-4BEC-9C59-22B66239119B" UpgradeCode="6CDA7E3E-B431-4F4E-A81F-ED58254FF14F"
+          Name="NetScope" Manufacturer="NetScope" Language="1033" Version="1.2.0">
+  <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" InstallPrivileges="elevated" Description="NetScope Desktop for Windows x64"/>
+  <Condition Message="Install NetScope for all users on 64-bit Windows.">Installed OR (VersionNT64 AND ALLUSERS = "1")</Condition>
   <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of NetScope is already installed."/>
   <Media Id="1" Cabinet="NetScope.cab" EmbedCab="yes"/>
   <Icon Id="NetScope.ico" SourceFile="netscope.ico"/>
@@ -10,38 +11,29 @@
   <Property Id="ARPNOMODIFY" Value="1"/>
   <Property Id="REBOOT" Value="ReallySuppress"/>
   <Directory Id="TARGETDIR" Name="SourceDir">
-   <Directory Id="LocalAppDataFolder">
+   <Directory Id="ProgramFiles64Folder">
     <Directory Id="INSTALLFOLDER" Name="NetScope">
-     <Component Id="DesktopApp" Guid="FB7346B9-037D-4DDC-B88F-73B5C0A60397" Win64="yes">
-      <File Id="NetScopeExe" Name="NetScope.exe" Source="NetScope.exe"/>
+     <Component Id="DesktopApp" Guid="064E2FC7-5C11-462B-A601-2053CDD0AD9A" Win64="yes">
+      <File Id="NetScopeExe" Name="NetScope.exe" Source="NetScope.exe" KeyPath="yes">
+       <Shortcut Id="Launcher" Directory="MenuFolder" Name="NetScope" Description="Monitor this PC and manage connection protection" Advertise="yes" WorkingDirectory="INSTALLFOLDER" Icon="NetScope.ico"/>
+       <Shortcut Id="DesktopLauncher" Directory="DesktopFolder" Name="NetScope" Description="Open NetScope Desktop" Advertise="yes" WorkingDirectory="INSTALLFOLDER" Icon="NetScope.ico"/>
+      </File>
       <File Id="GettingStarted" Name="Getting started.txt" Source="Getting started.txt"/>
       <File Id="Notices" Name="Third-party notices.txt" Source="Third-party notices.txt"/>
       <File Id="DataGuide" Name="Data sources.txt" Source="Data sources.txt"/>
-      <RegistryValue Root="HKCU" Key="Software\NetScope" Name="InstallPath" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes"/>
+      <RegistryValue Root="HKLM" Key="Software\NetScope" Name="InstallPath" Type="string" Value="[INSTALLFOLDER]"/>
+      <RemoveFolder Id="OnlyEmptyMenuFolder" Directory="MenuFolder" On="uninstall"/>
       <RemoveFolder Id="OnlyEmptyInstallFolder" On="uninstall"/>
      </Component>
     </Directory>
    </Directory>
    <Directory Id="ProgramMenuFolder">
-    <Directory Id="MenuFolder" Name="NetScope">
-     <Component Id="AppStartMenu" Guid="A0418A99-B8F0-426D-B409-70E46DACD533" Win64="yes">
-      <Shortcut Id="Launcher" Name="NetScope" Description="Monitor this PC and manage connection protection" Target="[INSTALLFOLDER]NetScope.exe" WorkingDirectory="INSTALLFOLDER" Icon="NetScope.ico"/>
-      <RegistryValue Root="HKCU" Key="Software\NetScope" Name="DesktopStartMenu" Type="integer" Value="1" KeyPath="yes"/>
-      <RemoveFolder Id="OnlyEmptyMenuFolder" On="uninstall"/>
-     </Component>
-    </Directory>
+    <Directory Id="MenuFolder" Name="NetScope"/>
    </Directory>
-   <Directory Id="DesktopFolder">
-    <Component Id="AppDesktop" Guid="CECFA67E-AEC5-4BE3-AE3B-87C18CD312C8" Win64="yes">
-     <Shortcut Id="DesktopLauncher" Name="NetScope" Description="Open NetScope Desktop" Target="[INSTALLFOLDER]NetScope.exe" WorkingDirectory="INSTALLFOLDER" Icon="NetScope.ico"/>
-     <RegistryValue Root="HKCU" Key="Software\NetScope" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes"/>
-    </Component>
-   </Directory>
+   <Directory Id="DesktopFolder"/>
   </Directory>
   <Feature Id="Main" Title="NetScope Desktop" Level="1">
    <ComponentRef Id="DesktopApp"/>
-   <ComponentRef Id="AppStartMenu"/>
-   <ComponentRef Id="AppDesktop"/>
   </Feature>
  </Product>
 </Wix>

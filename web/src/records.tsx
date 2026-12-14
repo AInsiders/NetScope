@@ -1,4 +1,6 @@
+import { ExplainConnection, OpenPorts, observedName } from './insights'
 import { ApprovalButtons } from './protection'
+import { ConnectionSource } from './source'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowDown,
@@ -60,6 +62,7 @@ import {
 } from './ui'
 
 const fields = [
+  ['area', 'Network', ['internet', 'nearby', 'lan', 'private', 'device', 'group', 'special']],
   ['direction', 'Direction', ['inbound', 'outbound', 'local', 'unknown']],
   ['verdict', 'Status', ['observed', 'flagged', 'blocked']],
   [
@@ -94,6 +97,9 @@ const fields = [
   ['review', 'Review status', ['pending', 'safe', 'threat', 'reviewed', 'grouped']],
 ] as const
 const inputs = [
+  ['lookup', 'Network or vendor', 'Operator, ASN, adapter or cached name'],
+  ['mac', 'Remote MAC', '00:11:22:33:44:55'],
+  ['pid', 'Process ID', 'Exact Windows process ID'],
   ['q', 'Search term', 'IP, domain or keyword'],
   ['sha256', 'File SHA-256', 'Exact digest'],
   ['signature', 'Signature ID', '1:1001001:1'],
@@ -112,11 +118,13 @@ const sorts = [
   ['priority', 'AI priority'],
 ]
 const nameOf = (k: string) =>
-  k === 'unidentified'
-    ? 'Unidentified app'
-    : k === 'program'
-      ? 'Application'
-      : fields.find((f) => f[0] === k)?.[1] || inputs.find((f) => f[0] === k)?.[1] || capitalize(k)
+  k === 'image'
+    ? 'App location'
+    : k === 'unidentified'
+      ? 'Unidentified app'
+      : k === 'program'
+        ? 'Application'
+        : fields.find((f) => f[0] === k)?.[1] || inputs.find((f) => f[0] === k)?.[1] || capitalize(k)
 const activeKeys = (f: Params) =>
   Object.keys(f).filter((k) => !['sort', 'q'].includes(k) && !!f[k] && f[k] !== 'all')
 function Advanced({
@@ -139,7 +147,7 @@ function Advanced({
   const [error, setError] = useState('')
   const [checking, wait] = useState(false)
   const update = (key: string, value: string) => {
-    set({ ...draft, [key]: value })
+    set({ ...draft, ...(key === 'program' ? { image: '', unidentified: '' } : {}), [key]: value })
     setError('')
     pick('')
     askDelete(false)
@@ -401,6 +409,7 @@ export function Traffic({
     delete p.limit
     delete p.maxId
     delete p.window
+    delete p.history
     return p
   })
   const [input, search] = useState(filters.q || '')
@@ -409,15 +418,21 @@ export function Traffic({
   const [page, setPage] = useState(0)
   const [limit, setLimit] = useState(compact ? 8 : 25)
   const [freeze, pause] = useState<{ until: number; maxId: number } | null>(null)
+  const [historical, include] = useState(!compact && !alerts && initial.history === '1')
   const [period, setPeriod] = useState<string | undefined>(
     !compact &&
-      (system.replay || (review && filters.review === 'pending') || scope === 'ids' || initial.window === '0')
+      (system.replay ||
+        (review && filters.review === 'pending') ||
+        scope === 'ids' ||
+        historical ||
+        initial.window === '0')
       ? '0'
       : undefined,
   )
   const range = period ?? span
   const allTime = range === '0'
   const query = new URLSearchParams({ scope, window: range })
+  if (historical) query.set('history', '1')
   if (system.replay && !allTime) query.set('until', String(overview.now))
   for (const [key, val] of Object.entries(filters)) if (val && val !== 'all') query.set(key, val)
   if (freeze) {
@@ -553,6 +568,36 @@ export function Traffic({
                 </button>
               ))}
             </div>
+          ) : !alerts ? (
+            <div className="inline log-switch">
+              <div className="segmented">
+                <button
+                  aria-pressed={!historical}
+                  className={!historical ? 'chosen' : ''}
+                  onClick={() => {
+                    include(false)
+                    setPeriod(undefined)
+                    setPage(0)
+                    pause(null)
+                  }}
+                >
+                  This session
+                </button>
+                <button
+                  aria-pressed={historical}
+                  className={historical ? 'chosen' : ''}
+                  onClick={() => {
+                    include(true)
+                    setPeriod('0')
+                    setPage(0)
+                    pause(null)
+                  }}
+                >
+                  Saved + live
+                </button>
+              </div>
+              <OpenPorts />
+            </div>
           ) : (
             <span className="muted small">
               {count(rowCount)} {alerts ? 'alert' : 'record'}
@@ -562,7 +607,16 @@ export function Traffic({
           <div className="inline">
             <Select
               label="Time range for records"
-              options={[...windows, ['0', 'All time']]}
+              options={
+                historical
+                  ? [
+                      ...windows,
+                      ['604800', 'Last 7 days'],
+                      ['2592000', 'Last 30 days'],
+                      ['0', 'All retained'],
+                    ]
+                  : [...windows, ['0', 'All time']]
+              }
               value={range}
               onChange={(v) => {
                 setPeriod(v)
@@ -579,11 +633,36 @@ export function Traffic({
           </div>
         </div>
       )}
+      {historical && (
+        <div className="archive-note">
+          {system.desktop.history.loading
+            ? 'Reading encrypted history…'
+            : count(system.desktop.history.previous) +
+              ' records from previous sessions. Saved records are read-only.'}
+        </div>
+      )}
       {keys.length > 0 && (
         <div className="chips">
           {keys.map((k) => (
-            <button className="chip" key={k} onClick={() => update({ ...filters, [k]: '' })}>
-              {nameOf(k)} · {['since', 'until'].includes(k) ? asLocal(filters[k]) : filters[k]}{' '}
+            <button
+              className="chip"
+              key={k}
+              onClick={() =>
+                update({
+                  ...filters,
+                  ...(k === 'program' || k === 'unidentified' ? { image: '' } : {}),
+                  [k]: '',
+                })
+              }
+            >
+              {nameOf(k)} ·{' '}
+              {k === 'image'
+                ? filters[k] === 'unknown'
+                  ? 'Unknown'
+                  : 'Selected folder'
+                : ['since', 'until'].includes(k)
+                  ? asLocal(filters[k])
+                  : filters[k]}{' '}
               <X size={12} />
             </button>
           ))}
@@ -662,6 +741,7 @@ export function Traffic({
                 >
                   <td className="stamp" title={dateTime(e.ts)}>
                     {time(e.ts)}
+                    {e.id < 0 && <small className="saved-row">Saved</small>}
                     {!compact && (
                       <small>
                         {new Date(e.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -709,14 +789,28 @@ export function Traffic({
                             {e.program}
                           </span>
                         ) : (
-                          <Endpoint ip={e.src} code={e.country} local={e.direction === 'outbound'} />
+                          <>
+                            <Endpoint ip={e.src} code={e.country} local={e.direction === 'outbound'} />
+                            {!compact && e.direction === 'inbound' && (
+                              <small className="peer-hint" title={observedName(e)}>
+                                {observedName(e)}
+                              </small>
+                            )}
+                          </>
                         )}
                       </td>
                       <td>
                         {e.direction === 'local' ? (
                           <Endpoint ip="Downloads" code="" local />
                         ) : (
-                          <Endpoint ip={e.dst} code={e.country} local={e.direction === 'inbound'} />
+                          <>
+                            <Endpoint ip={e.dst} code={e.country} local={e.direction === 'inbound'} />
+                            {!compact && e.direction !== 'inbound' && (
+                              <small className="peer-hint" title={observedName(e)}>
+                                {observedName(e)}
+                              </small>
+                            )}
+                          </>
                         )}
                       </td>
                       <td>
@@ -731,7 +825,11 @@ export function Traffic({
                         ) : e.pid || e.program ? (
                           <span
                             className="process-name"
-                            title={(e.program || 'Application unavailable') + ' · PID ' + e.pid}
+                            title={
+                              (e.program || 'Application unavailable') +
+                              (e.pid ? ' · PID ' + e.pid : '') +
+                              ' · View app details'
+                            }
                           >
                             {e.program || 'PID ' + e.pid}
                           </span>
@@ -832,6 +930,7 @@ function ProtectionReason({ event }: { event: Flow }) {
 export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => void }) {
   const { system: s, notify, refresh } = useApp()
   const [saving, wait] = useState(false)
+  const actionable = e.id > 0 && e.network?.area !== 'device'
   const [reviewed, setReviewed] = useState(e.review)
   type ReviewUpdate = { trained: boolean; reward: number; advice: string; priority: number; key: string }
   const [update, learned] = useState<ReviewUpdate>()
@@ -868,7 +967,11 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
             className="button push"
             onClick={() => {
               onClose()
-              go('traffic', e.sha256 ? { sha256: e.sha256, window: '0' } : { remote: e.remote, window: '0' })
+              go('traffic', {
+                ...(e.sha256 ? { sha256: e.sha256 } : { remote: e.remote }),
+                window: '0',
+                ...(e.id < 0 ? { history: '1' } : {}),
+              })
             }}
           >
             <Eye size={16} />
@@ -893,6 +996,11 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
           {e.severity && <Badge value={e.severity} />}
           <Direction value={e.direction} />
         </div>
+        {e.id < 0 && <span className="archive-note">Saved observation · View only</span>}
+        <ExplainConnection e={e} />
+        {['Windows events', 'TCP table', 'Windows firewall'].includes(e.iface) && (
+          <ConnectionSource key={'source-' + e.id} id={e.id} />
+        )}
         {e.detail && <p className="explanation">{e.detail}</p>}
         {e.match && (
           <div className="callout">
@@ -915,7 +1023,7 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
             </div>
           </div>
         )}
-        <ProtectionReason key={e.id} event={e} />
+        {actionable && <ProtectionReason key={e.id} event={e} />}
         <div className="info-group">
           {e.sha256 && (
             <Info label="SHA-256">
@@ -956,113 +1064,118 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                   {bytes(e.bytes)} · {count(e.packets)} {e.packets === 1 ? 'packet' : 'packets'}
                 </Info>
               )}
-              {(e.pid > 0 || e.program) && (
-                <Info label="Application">
-                  {e.program || 'Name unavailable'}
-                  {e.pid > 0 ? ' · PID ' + e.pid : ''}
-                </Info>
-              )}
+              {!['Windows events', 'TCP table', 'Windows firewall'].includes(e.iface) &&
+                (e.pid > 0 || e.program) && (
+                  <Info label="Application">
+                    {e.program || 'Name unavailable'}
+                    {e.pid > 0 ? ' · PID ' + e.pid : ''}
+                  </Info>
+                )}
             </>
           )}
           <Info label="Interface">{e.iface}</Info>
           {e.signature && <Info label="Signature">{e.signature}</Info>}
           <Info label="Risk score">{e.score} / 100</Info>
         </div>
-        <ApprovalButtons e={e} />
-        <section className="feedback-card">
-          <div className="spread">
-            <h3>Analyst review</h3>
-            {reviewed && <Badge value={reviewed} />}
-          </div>
-          {e.advice && (
-            <p>
-              At detection, the AI recommended{' '}
-              <strong>{e.advice === 'prioritize' ? 'prioritizing this record' : 'routine review'}</strong>{' '}
-              with a priority score of {e.priority}/100.
-            </p>
-          )}
-          {reviewed === 'safe' || reviewed === 'threat' ? (
-            <div className="decision-open">
-              <p className="inline">
-                <CheckCheck size={16} /> Your decision is recorded.
-              </p>
-              <button
-                className="inline-action"
-                onClick={() => {
-                  onClose()
-                  go('lists', { choice: reviewed })
-                }}
-              >
-                View {reviewed === 'safe' ? 'whitelist' : 'blacklist'} <ArrowRight size={14} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <p>
-                Mark safe adds this{' '}
-                {e.sha256
-                  ? 'file hash'
-                  : e.domain
-                    ? 'hostname'
-                    : e.program
-                      ? 'application, peer and service'
-                      : 'peer and service'}{' '}
-                to your whitelist. Confirm threat adds it to your blacklist.{' '}
-                {s.config.feedback
-                  ? 'Your decision teaches the model how to prioritize similar alerts.'
-                  : 'Learning is paused. Your lists still apply.'}
-                {s.config.autoBlock &&
-                e.transport === 'TCP' &&
-                (e.iface === 'Windows events' || e.iface === 'TCP table')
-                  ? ' Eligible future connections can be blocked for 10 minutes.'
-                  : ''}
-              </p>
-              <div className="review-options">
-                <button className="button safe-review" disabled={saving} onClick={() => review('safe')}>
-                  <ThumbsUp size={15} />
-                  Mark safe
-                </button>
-                <button className="button destructive" disabled={saving} onClick={() => review('threat')}>
-                  <ThumbsDown size={15} />
-                  Confirm threat
-                </button>
+        {actionable && (
+          <>
+            <ApprovalButtons e={e} />
+            <section className="feedback-card">
+              <div className="spread">
+                <h3>Analyst review</h3>
+                {reviewed && <Badge value={reviewed} />}
               </div>
-              {reviewed === 'pending' && (
-                <button className="text-btn" onClick={() => review('reviewed')} disabled={saving}>
-                  <Check size={15} />
-                  Mark reviewed without training
-                </button>
-              )}
-            </>
-          )}
-          {reviewError && <ErrorBox>{reviewError}</ErrorBox>}
-          {update?.trained && (
-            <div className="training-result" role="status">
-              <strong>
-                {update.reward === 0
-                  ? 'Label learned'
-                  : update.reward === 1
-                    ? 'Prediction matched · +1 reward'
-                    : 'Prediction corrected · −1 reward'}
-              </strong>
-              {update.advice && (
+              {e.advice && (
                 <p>
-                  With the same evidence, the updated model would assign a priority of{' '}
-                  <strong>{update.priority}/100</strong>. The original score stays in the log.
+                  At detection, the AI recommended{' '}
+                  <strong>{e.advice === 'prioritize' ? 'prioritizing this record' : 'routine review'}</strong>{' '}
+                  with a priority score of {e.priority}/100.
                 </p>
               )}
-              <button
-                className="inline-action"
-                onClick={() => {
-                  onClose()
-                  go('ai')
-                }}
-              >
-                View learning history <ArrowRight size={14} />
-              </button>
-            </div>
-          )}
-        </section>
+              {reviewed === 'safe' || reviewed === 'threat' ? (
+                <div className="decision-open">
+                  <p className="inline">
+                    <CheckCheck size={16} /> Your decision is recorded.
+                  </p>
+                  <button
+                    className="inline-action"
+                    onClick={() => {
+                      onClose()
+                      go('lists', { choice: reviewed })
+                    }}
+                  >
+                    View {reviewed === 'safe' ? 'whitelist' : 'blacklist'} <ArrowRight size={14} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p>
+                    Mark safe adds this{' '}
+                    {e.sha256
+                      ? 'file hash'
+                      : e.domain
+                        ? 'hostname'
+                        : e.program
+                          ? 'application, peer and service'
+                          : 'peer and service'}{' '}
+                    to your whitelist. Confirm threat adds it to your blacklist.{' '}
+                    {s.config.feedback
+                      ? 'Your decision teaches the model how to prioritize similar alerts.'
+                      : 'Learning is paused. Your lists still apply.'}
+                    {s.config.autoBlock &&
+                    e.transport === 'TCP' &&
+                    (e.iface === 'Windows events' || e.iface === 'TCP table')
+                      ? ' Eligible future connections can be blocked for 10 minutes.'
+                      : ''}
+                  </p>
+                  <div className="review-options">
+                    <button className="button safe-review" disabled={saving} onClick={() => review('safe')}>
+                      <ThumbsUp size={15} />
+                      Mark safe
+                    </button>
+                    <button className="button destructive" disabled={saving} onClick={() => review('threat')}>
+                      <ThumbsDown size={15} />
+                      Confirm threat
+                    </button>
+                  </div>
+                  {reviewed === 'pending' && (
+                    <button className="text-btn" onClick={() => review('reviewed')} disabled={saving}>
+                      <Check size={15} />
+                      Mark reviewed without training
+                    </button>
+                  )}
+                </>
+              )}
+              {reviewError && <ErrorBox>{reviewError}</ErrorBox>}
+              {update?.trained && (
+                <div className="training-result" role="status">
+                  <strong>
+                    {update.reward === 0
+                      ? 'Label learned'
+                      : update.reward === 1
+                        ? 'Prediction matched · +1 reward'
+                        : 'Prediction corrected · −1 reward'}
+                  </strong>
+                  {update.advice && (
+                    <p>
+                      With the same evidence, the updated model would assign a priority of{' '}
+                      <strong>{update.priority}/100</strong>. The original score stays in the log.
+                    </p>
+                  )}
+                  <button
+                    className="inline-action"
+                    onClick={() => {
+                      onClose()
+                      go('ai')
+                    }}
+                  >
+                    View learning history <ArrowRight size={14} />
+                  </button>
+                </div>
+              )}
+            </section>
+          </>
+        )}
         {[e.port, e.sport, e.dport].some((n) => n === 53 || n === 853) && (
           <div className="callout warning">
             <ShieldAlert size={18} />

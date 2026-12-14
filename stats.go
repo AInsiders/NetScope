@@ -174,7 +174,7 @@ func (a *App) overview(ctx context.Context, q url.Values) (o Overview, err error
 			return o, err
 		}
 	}
-	f := filter{" WHERE severity<>'' AND review='pending'", nil, "ts DESC,id DESC"}
+	f := filter{where: " WHERE severity<>'' AND review='pending'", order: "ts DESC,id DESC", desktop: a.desktop != nil}
 	p, err := queryPage(ctx, a.db, f, 6, 0, o.Now)
 	if err != nil {
 		return o, err

@@ -55,6 +55,14 @@ func (a *App) editFilter(action string, item SavedFilter) error {
 	q := url.Values{}
 	for key, value := range item.Params {
 		switch key {
+		case "area", "mac", "lookup", "pid", "unidentified":
+			if a.desktop == nil {
+				return errors.New("desktop filter unavailable")
+			}
+		case "image":
+			if a.desktop == nil || !a.settings().Programs {
+				return errors.New("application locations are unavailable")
+			}
 		case "q", "src", "dst", "remote", "program", "ports", "min", "max", "country", "iface", "direction", "verdict", "protocol", "origin", "severity", "review", "since", "until", "signature", "matched", "decision", "sha256":
 		default:
 			return errors.New("unsupported saved filter")
@@ -64,7 +72,9 @@ func (a *App) editFilter(action string, item SavedFilter) error {
 		}
 		q.Set(key, value)
 	}
-	if _, err := makeFilter(q, time.Now().UnixMilli()); err != nil {
+	if f, err := makeFilter(q, time.Now().UnixMilli()); err != nil {
+		return err
+	} else if err = a.extendFilter(&f, q); err != nil {
 		return err
 	}
 	var found string

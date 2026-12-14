@@ -67,6 +67,7 @@ type traceRecord struct {
 }
 
 type liveTrace struct {
+	meters                   meterBuffer
 	handle, reader           uintptr
 	name                     *uint16
 	props                    traceProps
@@ -113,14 +114,29 @@ func (t *liveTrace) record(e *traceRecord) uintptr {
 	if e == nil || e.Provider != kernelNetwork {
 		return 0
 	}
-	if _, _, _, ok := networkEvent(e.ID); !ok {
+	_, _, _, connection := networkEvent(e.ID)
+	if !connection && !measureID(e.ID) {
 		return 0
 	}
 	if e.Version != 0 || e.Data == nil || e.Timestamp < 116444736000000000 {
 		t.malformed.Add(1)
 		return 0
 	}
-	item, ok := decodeNetworkEvent(e.ID, unsafe.Slice(e.Data, int(e.Length)), int64((e.Timestamp-116444736000000000)/10000))
+	raw := unsafe.Slice(e.Data, int(e.Length))
+	when := int64((e.Timestamp - 116444736000000000) / 10000)
+	if measureID(e.ID) {
+		key, v, ok := decodeMeasurement(e.ID, raw, when)
+		if ok && !t.meters.add(key, v) {
+			t.missed.Add(1)
+		}
+		if !connection {
+			if !ok {
+				t.malformed.Add(1)
+			}
+			return 0
+		}
+	}
+	item, ok := decodeNetworkEvent(e.ID, raw, when)
 	if !ok {
 		t.malformed.Add(1)
 		return 0

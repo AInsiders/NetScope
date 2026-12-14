@@ -14,6 +14,9 @@ type programSummary struct {
 	Alerts   int64  `json:"alerts"`
 	Denied   int64  `json:"denied"`
 	Last     int64  `json:"last"`
+	Image    string `json:"image,omitempty"`
+	Folder   string `json:"folder,omitempty"`
+	EventID  int64  `json:"eventId,omitempty"`
 }
 
 func (a *App) programs(ctx context.Context, q url.Values) ([]programSummary, error) {
@@ -25,7 +28,16 @@ func (a *App) programs(ctx context.Context, q url.Values) ([]programSummary, err
 	if span > 0 {
 		since = time.Now().UnixMilli() - span*1000
 	}
-	rows, err := a.db.QueryContext(ctx, `SELECT program, SUM(direction='inbound'),SUM(direction='outbound'),COUNT(DISTINCT remote),SUM(severity!=''),SUM(verdict='blocked'),MAX(ts) FROM events WHERE ts>=? AND iface IN ('Windows events','Windows firewall','TCP table') GROUP BY program COLLATE NOCASE ORDER BY COUNT(*) DESC,program`, since)
+	query := `SELECT e.program,SUM(e.direction='inbound'),SUM(e.direction='outbound'),COUNT(DISTINCT e.remote),SUM(e.severity!=''),SUM(e.verdict='blocked'),MAX(e.ts), `
+	const where = ` WHERE e.ts>=? AND e.iface IN ('Windows events','Windows firewall','TCP table') GROUP BY e.program COLLATE NOCASE`
+	if a.desktop != nil && a.desktop.files != nil && a.settings().Programs {
+		// SQLite selects e.id from the row with MAX(e.ts). There is only one
+		// min/max aggregate. Split same-named apps by the recorded path.
+		query += `COALESCE(s.image_key,''),COALESCE(s.location,''),e.id FROM events e LEFT JOIN desktop_sources s ON s.event_id=e.id` + where + `,COALESCE(s.image_key,'')`
+	} else {
+		query += `'','',0 FROM events e` + where
+	}
+	rows, err := a.db.QueryContext(ctx, query+" ORDER BY COUNT(*) DESC,e.program,8", since)
 	if err != nil {
 		return nil, err
 	}
@@ -33,8 +45,12 @@ func (a *App) programs(ctx context.Context, q url.Values) ([]programSummary, err
 	out := []programSummary{}
 	for rows.Next() {
 		var row programSummary
-		if err := rows.Scan(&row.Program, &row.Inbound, &row.Outbound, &row.Peers, &row.Alerts, &row.Denied, &row.Last); err != nil {
+		if err := rows.Scan(&row.Program, &row.Inbound, &row.Outbound, &row.Peers, &row.Alerts, &row.Denied, &row.Last, &row.Image, &row.Folder, &row.EventID); err != nil {
 			return nil, err
+		}
+		row.Folder = imageFolder(row.Folder)
+		if row.Image == "" && row.EventID > 0 {
+			row.Image = "unknown"
 		}
 		out = append(out, row)
 	}

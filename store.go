@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,35 +22,38 @@ type Event struct {
 	List     string `json:"list"`
 	Evidence string `json:"evidence"`
 
-	Program      string `json:"program"`
-	PID          uint32 `json:"pid"`
-	TimeInferred bool   `json:"-"` // only used to gate live decisions at ingestion
-	udpReply     bool   // same process and endpoints recently observed in the opposite direction
-	ID           int64  `json:"id"`
-	Advice       string `json:"advice"`
-	Priority     int    `json:"priority"`
-	TS           int64  `json:"ts"`
-	Direction    string `json:"direction"`
-	Src          string `json:"src"`
-	Dst          string `json:"dst"`
-	SPort        int    `json:"sport"`
-	DPort        int    `json:"dport"`
-	Remote       string `json:"remote"`
-	Port         int    `json:"port"`
-	Protocol     string `json:"protocol"`
-	Transport    string `json:"transport"`
-	Bytes        int64  `json:"bytes"`
-	Packets      int64  `json:"packets"`
-	Verdict      string `json:"verdict"`
-	Origin       string `json:"origin"`
-	Domain       string `json:"domain"`
-	Severity     string `json:"severity"`
-	Score        int    `json:"score"`
-	Title        string `json:"title"`
-	Detail       string `json:"detail"`
-	Signature    string `json:"signature"`
-	Review       string `json:"review"`
-	Interface    string `json:"iface"`
+	Program      string           `json:"program"`
+	PID          uint32           `json:"pid"`
+	TimeInferred bool             `json:"-"` // only used to gate live decisions at ingestion
+	Facts        *connectionFacts `json:"network,omitempty"`
+	socketState  string
+	owner        *processSource // desktop only, never part of the exported event
+	udpReply     bool           // same process and endpoints recently observed in the opposite direction
+	ID           int64          `json:"id"`
+	Advice       string         `json:"advice"`
+	Priority     int            `json:"priority"`
+	TS           int64          `json:"ts"`
+	Direction    string         `json:"direction"`
+	Src          string         `json:"src"`
+	Dst          string         `json:"dst"`
+	SPort        int            `json:"sport"`
+	DPort        int            `json:"dport"`
+	Remote       string         `json:"remote"`
+	Port         int            `json:"port"`
+	Protocol     string         `json:"protocol"`
+	Transport    string         `json:"transport"`
+	Bytes        int64          `json:"bytes"`
+	Packets      int64          `json:"packets"`
+	Verdict      string         `json:"verdict"`
+	Origin       string         `json:"origin"`
+	Domain       string         `json:"domain"`
+	Severity     string         `json:"severity"`
+	Score        int            `json:"score"`
+	Title        string         `json:"title"`
+	Detail       string         `json:"detail"`
+	Signature    string         `json:"signature"`
+	Review       string         `json:"review"`
+	Interface    string         `json:"iface"`
 	Place
 }
 
@@ -103,13 +107,20 @@ const cols = "ts,direction,src,dst,sport,dport,remote,port,protocol,transport,by
 const insertEvent = "INSERT INTO events(" + cols + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
 func scanEvent(row interface{ Scan(...any) error }) (e Event, err error) {
-	err = row.Scan(&e.ID, &e.TS, &e.Direction, &e.Src, &e.Dst, &e.SPort, &e.DPort, &e.Remote, &e.Port,
+	return scanExtended(row)
+}
+func scanExtended(row interface{ Scan(...any) error }, extra ...any) (e Event, err error) {
+	targets := []any{&e.ID, &e.TS, &e.Direction, &e.Src, &e.Dst, &e.SPort, &e.DPort, &e.Remote, &e.Port,
 		&e.Protocol, &e.Transport, &e.Bytes, &e.Packets, &e.Verdict, &e.Origin, &e.Domain, &e.Severity,
-		&e.Score, &e.Title, &e.Detail, &e.Signature, &e.Review, &e.Interface, &e.Country, &e.City, &e.Lat, &e.Lon, &e.Advice, &e.Priority, &e.Program, &e.PID, &e.FileHash, &e.Match, &e.List, &e.Evidence)
+		&e.Score, &e.Title, &e.Detail, &e.Signature, &e.Review, &e.Interface, &e.Country, &e.City, &e.Lat, &e.Lon, &e.Advice, &e.Priority, &e.Program, &e.PID, &e.FileHash, &e.Match, &e.List, &e.Evidence}
+	err = row.Scan(append(targets, extra...)...)
 	return
 }
 
 func saveEvents(db *sql.DB, events []Event) error {
+	return storeRecords(db, events, false)
+}
+func storeRecords(db *sql.DB, events []Event, previous bool) error {
 	if len(events) == 0 {
 		return nil
 	}
@@ -118,21 +129,67 @@ func saveEvents(db *sql.DB, events []Event) error {
 		return err
 	}
 	defer tx.Rollback()
-	st, err := tx.Prepare(insertEvent)
+	statement := insertEvent
+	if previous {
+		statement = strings.Replace(statement, "INSERT INTO events(", "INSERT INTO desktop_previous(id,", 1)
+		statement = strings.Replace(statement, "VALUES (", "VALUES (?,", 1)
+	}
+	st, err := tx.Prepare(statement)
 	if err != nil {
 		return err
 	}
 	defer st.Close()
+	var source, details *sql.Stmt
 	for i := range events {
 		e := &events[i]
 		e.derive()
-		r, err := st.Exec(e.TS, e.Direction, e.Src, e.Dst, e.SPort, e.DPort, e.Remote, e.Port, e.Protocol, e.Transport,
+		args := []any{e.TS, e.Direction, e.Src, e.Dst, e.SPort, e.DPort, e.Remote, e.Port, e.Protocol, e.Transport,
 			e.Bytes, e.Packets, e.Verdict, e.Origin, e.Domain, e.Severity, e.Score, e.Title, e.Detail, e.Signature,
-			e.Review, e.Interface, e.Country, e.City, e.Lat, e.Lon, e.Advice, e.Priority, e.Program, e.PID, e.FileHash, e.Match, e.List, e.Evidence)
+			e.Review, e.Interface, e.Country, e.City, e.Lat, e.Lon, e.Advice, e.Priority, e.Program, e.PID, e.FileHash, e.Match, e.List, e.Evidence}
+		if previous {
+			if e.ID >= 0 {
+				return errors.New("invalid historical record")
+			}
+			args = append([]any{e.ID}, args...)
+		}
+		r, err := st.Exec(args...)
 		if err != nil {
 			return err
 		}
-		e.ID, _ = r.LastInsertId()
+		if !previous {
+			e.ID, err = r.LastInsertId()
+			if err != nil {
+				return err
+			}
+		}
+		if e.Facts != nil {
+			if details == nil {
+				details, err = tx.Prepare("INSERT INTO desktop_facts(event_id,data,area,names) VALUES(?,?,?,?)")
+				if err != nil {
+					return err
+				}
+				defer details.Close()
+			}
+			data, err := json.Marshal(e.Facts)
+			if err != nil {
+				return err
+			}
+			if _, err = details.Exec(e.ID, data, e.Facts.Area, strings.Join(e.Facts.Names, " ")); err != nil {
+				return err
+			}
+		}
+		if s := e.owner; s != nil && localObservation(e.Interface) {
+			if source == nil {
+				source, err = tx.Prepare("INSERT INTO desktop_sources(event_id,image_key,location,started,reason,stamp) VALUES (?,?,?,?,?,?)")
+				if err != nil {
+					return err
+				}
+				defer source.Close()
+			}
+			if _, err = source.Exec(e.ID, imageKey(s.Path), s.Path, s.Started, s.Reason, s.Stamp); err != nil {
+				return err
+			}
+		}
 	}
 	return tx.Commit()
 }
@@ -199,6 +256,12 @@ func openStore(path string) (*sql.DB, error) {
 			return nil, err
 		}
 	}
+	if path == ":memory:" {
+		if _, err = db.Exec(sessionSources); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
 	return db, nil
 }
 
@@ -223,9 +286,35 @@ func readValue(db *sql.DB, key string, value any) error {
 }
 
 type filter struct {
-	where string
-	args  []any
-	order string
+	where   string
+	args    []any
+	order   string
+	desktop bool
+	history bool
+}
+
+func (f filter) table() string {
+	if f.history && f.desktop {
+		return "desktop_log"
+	}
+	return "events"
+}
+func (f filter) projection() string {
+	if f.desktop {
+		return "id," + cols + ",(SELECT data FROM desktop_facts WHERE event_id=id)"
+	}
+	return "id," + cols
+}
+func (f filter) scan(row interface{ Scan(...any) error }) (Event, error) {
+	if !f.desktop {
+		return scanEvent(row)
+	}
+	var raw []byte
+	e, err := scanExtended(row, &raw)
+	if err == nil && len(raw) > 0 {
+		err = json.Unmarshal(raw, &e.Facts)
+	}
+	return e, err
 }
 
 func (f *filter) add(clause string, args ...any) {
@@ -243,7 +332,7 @@ func parseWindow(q url.Values) (int64, error) {
 }
 
 func makeFilter(q url.Values, now int64) (f filter, err error) {
-	f = filter{" WHERE 1=1", nil, "ts DESC,id DESC"}
+	f = filter{where: " WHERE 1=1", order: "ts DESC,id DESC"}
 	window, err := parseWindow(q)
 	if err != nil {
 		return f, err
@@ -314,6 +403,16 @@ func makeFilter(q url.Values, now int64) (f filter, err error) {
 	}
 	if q.Get("unidentified") == "1" {
 		f.add("program='' AND iface IN ('TCP table','Windows events','Windows firewall')")
+	}
+	if key := q.Get("image"); key != "" {
+		if key == "unknown" {
+			f.add("iface IN ('TCP table','Windows events','Windows firewall') AND id NOT IN (SELECT event_id FROM desktop_sources WHERE image_key<>'')")
+		} else {
+			if _, err := hex.DecodeString(key); len(key) != 32 || err != nil {
+				return f, errors.New("invalid application location filter")
+			}
+			f.add("id IN (SELECT event_id FROM desktop_sources WHERE image_key=?)", strings.ToLower(key))
+		}
 	}
 	if app := strings.TrimSpace(q.Get("program")); app != "" {
 		f.add("program=? COLLATE NOCASE", app)
@@ -393,16 +492,16 @@ func queryPage(ctx context.Context, db *sql.DB, f filter, limit, offset int, at 
 		return p, err
 	}
 	defer tx.Rollback()
-	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*),coalesce(max(id),0) FROM events"+f.where, f.args...).Scan(&p.Total, &p.MaxID); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*),max(0,coalesce(max(id),0)) FROM "+f.table()+f.where, f.args...).Scan(&p.Total, &p.MaxID); err != nil {
 		return p, err
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT id,"+cols+" FROM events"+f.where+" ORDER BY "+f.order+" LIMIT ? OFFSET ?", append(f.args, limit, offset)...)
+	rows, err := tx.QueryContext(ctx, "SELECT "+f.projection()+" FROM "+f.table()+f.where+" ORDER BY "+f.order+" LIMIT ? OFFSET ?", append(f.args, limit, offset)...)
 	if err != nil {
 		return p, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		ev, e := scanEvent(rows)
+		ev, e := f.scan(rows)
 		if e != nil {
 			return p, e
 		}
