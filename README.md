@@ -2,24 +2,50 @@
 
 A local dashboard for Windows 10/11 x64 and Linux x86-64. Review inbound and outbound activity, monitor Snort or Suricata, check new downloads and use your decisions to improve alert ranking. The local AI, indicator database, web UI and SQLite storage are built in. You do not need an AI account, API key or separate database server.
 
-**First time here?** Read the [three-page quick start](docs/NetScope-Quick-Start.pdf). Use **NetScope Home Network → Router setup → I’m not sure → Show me how** for help with an unfamiliar router.
+**Source preview · v1.1.0-source.1**
 
-## Install once
+This repository starts a new Git history from the verified NetScope 1.1.0 source. It includes the dashboard, offline indicators, sample data and documentation. Windows and Linux installers, portable applications and the standalone Snort lab are outside this release.
 
-| System | File | How to start |
-| --- | --- | --- |
-| Windows 10 or 11, 64-bit | `NetScope-Setup-x64.msi` | Open the MSI and use the NetScope folder in Start. It installs under `%LOCALAPPDATA%\NetScope` for this user and runs 14 offline checks. |
-| Debian or Ubuntu, amd64 | `NetScope-Setup-Linux-x64.deb` | Open with the software manager, or run `sudo apt install ./NetScope-Setup-Linux-x64.deb`. It installs `/usr/bin/netscope` and desktop launchers. |
-| Other x86-64 Linux desktops | `NetScope-Setup-Linux-x64.run` | In the download directory, run `sh NetScope-Setup-Linux-x64.run` as a normal user. It checks and installs under `~/.local`. Add `--check` to run the checks without installing. |
-| Portable Windows or Linux | `NetScope-Windows-x64.zip` or `NetScope-Linux-x64.tar.gz` | Extract first. On Windows use the named command files. On Linux use `./start.sh` to observe or `./netscope --home --open` for the router wizard. |
+Use this preview for source review and isolated evaluation. Production deployment still requires native runtime testing on the intended systems.
 
-These are unsigned local builds. Use a trusted copy, compare the hashes with `SHA256SUMS.txt` and follow your normal software security policy. For Windows, `Get-FileHash .\NetScope-Setup-x64.msi` reports SHA-256. On Linux, `sha256sum NetScope-Setup-Linux-x64.run` reports the installer hash. A checksum checks the bytes, and does not establish the publisher’s identity.
+[Build instructions](docs/BUILD.md) · [Verification record](docs/VERIFICATION.md) · [Operating guide](docs/OPERATIONS.md) · [Data sources](docs/DATA-SOURCES.md)
 
-Setup adds no packet driver, scheduled task, service, browser extension, firewall rule or router setting. No monitoring starts at boot. Use the **Monitor** launcher during a remote session. Avoid changing a network driver, firewall, browser filter or router that your connection relies on.
+![NetScope dashboard showing simulated traffic](docs/Network-overview.png)
+
+## Check your download
+
+Download `NetScope-1.1.0-source.1.zip` and `SHA256SUMS.txt` from the [source release](https://github.com/AInsiders/NetScope/releases/tag/v1.1.0-source.1). GitHub also generates its own archives, which use different filenames and checksums.
+
+In PowerShell, run `Get-FileHash -Algorithm SHA256 .\NetScope-1.1.0-source.1.zip` and compare the entire digest with the ZIP entry in `SHA256SUMS.txt`. On Linux, run `sha256sum -c SHA256SUMS.txt` from the directory containing both files. Stop if the hashes differ.
+
+## Build from source
+
+Extract the ZIP to a new directory. Open a terminal in the folder containing `go.mod` and use a standard user account. Both x64 builds below use Go 1.26.12 and the bundled dashboard. The first build needs network access to retrieve the pinned Go modules unless the module cache is populated. Stop on any error.
+
+**Windows x64 · PowerShell**
+
+~~~powershell
+go mod download
+go mod verify
+$env:CGO_ENABLED = '0'
+go build -mod=readonly -buildvcs=false -trimpath -ldflags '-s -w' -o NetScope.exe .
+Get-FileHash -Algorithm SHA256 .\NetScope.exe
+~~~
+
+**Linux x64 · shell**
+
+~~~sh
+go mod download
+go mod verify
+CGO_ENABLED=0 go build -mod=readonly -buildvcs=false -trimpath -ldflags '-s -w' -o netscope .
+sha256sum netscope
+~~~
+
+The [illustrated guide](docs/NetScope-Quick-Start.pdf) also covers separate installer editions. For this source release, use the build instructions above. Review the [verification limits](docs/VERIFICATION.md) before deployment.
 
 ## Choose a mode
 
-Open **NetScope System Check** first for a local dependency report. The dashboard opens in your default browser. Keep the console open and keep the private link secret. Each live or replay session uses a new access key and listens only on loopback. Use Ctrl+C in the console to stop before switching modes. One live instance at a time can use a given profile.
+Start with **Demo** for simulated data. Use **Monitor** for read-only local observation on a device you administer. **Protection** can change real traffic when it has permission. Keep it off on systems where losing connectivity would interrupt work. Keep private dashboard links confidential. Each live or replay session uses a fresh key on loopback. Stop the process before switching modes.
 
 | Launcher or flag | What happens |
 | --- | --- |
@@ -63,7 +89,7 @@ NetScope builds a local baseline of peers and services. It learns volume pattern
 
 ## IDS and support files
 
-The [operations guide](docs/OPERATIONS.md) covers Snort 3, Suricata, a local indicator file, adapters, protection, family setup and recovery. **NetScope-Snort-Lab-x64.tar.gz** is an optional offline Linux kit with verified Snort and LibDAQ source archives, build scripts and a harmless example rule. A maintained production rule set and a separate IDS installation are required for real Snort alerts. The [lab instructions](packaging/snort-box/README.md) list the build dependencies.
+The [operations guide](docs/OPERATIONS.md) covers Snort 3, Suricata, a local indicator file, adapters, protection, family setup and recovery. The separate **NetScope-Snort-Lab-x64.tar.gz** is an optional offline Linux kit with verified Snort and LibDAQ source archives, build scripts and a harmless example rule. A maintained production rule set and a separate IDS installation are required for real Snort alerts. The [lab instructions](packaging/snort-box/README.md) list the build dependencies.
 
 ## Privacy and removal
 

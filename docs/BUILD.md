@@ -2,6 +2,10 @@
 
 The application is a Go local service with an embedded React and TypeScript dashboard. The release source archive includes a built dashboard, a Windows resource object and reproducible sample traffic. Ordinary Go builds need the Go modules in the module cache or access to their download sources. Node is needed only for rebuilding the dashboard.
 
+## Source preview
+
+For `v1.1.0-source.1`, follow the [build-only instructions](../README.md#build-from-source) first. The dashboard and resource files in that archive are the inputs to the recorded binary hashes. Rebuilding the frontend or generating new resources can change the executable. The optional development and packaging steps below run programs and test workflows. Use a disposable test environment for them.
+
 ## Local development
 
 Use Go 1.26 or newer, Node.js 24 and npm. Build the frontend before the first Go build if the web/dist directory is absent.
@@ -40,7 +44,7 @@ To additionally package the Snort lab, supply a directory containing **snort3.ta
 - Run `python3 scripts/verify_snapshot.py` before publishing a new archive. The release includes the SHA-256 index and license information, packaged web assets, Go dependency lockfile and compiled Windows icon resource. Standard release builds require no external data service.
 - Optional data maintenance uses `scripts/extract_ember.py` on the 13 pinned EMBER2024 metadata archives. This processes feature and label data only. `scripts/build_threatdb.py` accepts a working directory containing the verified upstream files. See `scripts/ember2024.json` and `threatdb/sources.json` for source information. New live feeds can differ from the pinned sources. Never use the partial data mode for a release.
 - To regenerate the three-page guide, install the Python packages reportlab, pypdf, fonttools and brotli. With the web dependencies present, run `python3 scripts/guide.py`. The resulting PDF in docs is copied to both installers. The router image is a screenshot of the private UI against a mock gateway. `tests/private_browser.py` can regenerate it.
-- To verify the Go binaries independently, extract the source archive and build with the same Go toolchain using `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o netscope .` or the equivalent with `GOOS=windows`. Do not regenerate the embed assets for this comparison. The release build used Go 1.26.12. Executables can be compared byte for byte with the portable releases.
+- To verify the Go binaries independently, extract the source archive and build with Go 1.26.12 using `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -buildvcs=false -trimpath -ldflags '-s -w' -o netscope .` or the equivalent with `GOOS=windows`. Preserve the bundled assets and compare the resulting hashes with the [verification record](VERIFICATION.md).
 
 ## Automated checks
 

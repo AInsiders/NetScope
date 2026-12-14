@@ -1,4 +1,25 @@
-# NetScope 1.1.0 verification
+# NetScope 1.1.0 source verification
+
+## v1.1.0-source.1
+
+The source preview starts a new Git history. Its first commit preserves all 266 files from the 1.1.0 source package. Recreating that package from the extracted files yielded SHA-256 `ab92f5f64ea00023a3c34fc3ab618f45cdd3cc8c3cee39673d0f4a20267743c8`. The preview adds checkout safeguards and revises the documentation. Its download has a separate checksum.
+
+The [build commands](../README.md#build-from-source) use the embedded assets and Go 1.26.12. Both resulting executable hashes matched the corresponding 1.1.0 build records.
+
+| Build target | SHA-256 of compiled output |
+| --- | --- |
+| Windows x64 | `83a3276e3949953551939266ca21f421b75d7efd5bcc153f0aa326530cb01a40` |
+| Linux x64 | `a2002b912ffdc0563375dfd8fa96a527e4fc3e50ae5a528865a3a79962c11017` |
+
+The following checks passed on the source preview.
+
+- Go verified the modules. Both targets passed `go vet`, application compilation and compilation of all three test packages.
+- TypeScript passed `tsc --noEmit`. The npm lockfile audit and Go vulnerability checks on source and binaries reported no known findings at the time of review.
+- Four stored threat data hashes and five expanded list hashes matched. The sample capture contained only the expected 86 synthetic packets.
+
+**Deployment limits.** These checks did not execute the application, tests or installers. No binary or installer is distributed in this preview. Before production use, test the source build on the intended Windows and Linux versions in an isolated environment. Verify offline replay, access controls, upgrades, data retention and recovery. Keep live capture and enforcement disabled during initial evaluation. Sign and verify any future distributed executables or installers.
+
+## Historical verification of the packaged editions
 
 Release checks were run on 14 December 2026 in an isolated Linux workspace. The Windows x64 binaries ran under Wine 10. These results validate a local build and synthetic workflows. They do not establish compatibility with an individual physical PC, browser policy or router.
 

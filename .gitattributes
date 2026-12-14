@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.bin binary
+*.gz binary
+*.ico binary
+*.pcap binary
+*.pdf binary
+*.png binary
+*.syso binary
+*.woff2 binary
+docs/Windows-offline-test.txt -text
+examples/test-fingerprint.txt -text
+web/dist/** -text linguist-generated
+threatdb/data/** -text linguist-vendored
