@@ -1,4 +1,4 @@
-NetScope Desktop 1.2.0  |  Windows x64
+NetScope Desktop 1.2.1  |  Windows x64
 Private evaluation build, unsigned
 
 Install and unlock
@@ -74,8 +74,16 @@ review rankings. List-based repeat threats can be remembered for up to
 for revalidation. Stale or superseded lists cannot start automatic rules.
 Undo releases an automatic block for the rest of this session.
 Remove confirmed choices in Decision lists.
-Automatic blocks and denied connections have separate counters. A Windows
-denial can come from NetScope or another Windows security policy.
+Open threats counts pending and confirmed alerts in the selected time
+range. Active blocks counts NetScope automatic rules still in effect.
+Select either counter to inspect it. A Windows denial report can come
+from any security policy. A report is not an active block.
+
+Choose Mark safe (or Mark safe instead) to close matching alerts and
+release matching automatic blocks. Removing a confirmation retires that
+decision. Closing a report alone does not change protection. Undo or
+expiry ends a block but an independent alert may still require review.
+History keeps the original evidence, including past Windows denials.
 
 Restrict access only when needed
 --------------------------------

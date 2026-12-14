@@ -572,7 +572,7 @@ export function SettingsPage() {
         </div>
       </Panel>
       <AuditLog />
-      <div className="desktop-version">NetScope Desktop · 1.2.0 · Windows x64</div>
+      <div className="desktop-version">NetScope Desktop · 1.2.1 · Windows x64</div>
     </div>
   )
 }
@@ -654,8 +654,14 @@ export function HelpPage() {
           and loss counters. No monitor can guarantee that every attempt is reported.
         </p>
         <p>
-          Blocked attempts are Windows reports, including denials by other firewall policies. A rule count is
-          the number of active restrictions. It does not measure intercepted traffic.
+          Open threats shows pending and confirmed alerts in the selected time range. Active blocks shows
+          automatic rules NetScope is enforcing now, regardless of that range. Choose either number to inspect
+          it. Windows denial reports can come from any firewall policy.
+        </p>
+        <p>
+          Mark safe closes matching alerts and releases matching automatic blocks. Closing a report alone
+          removes it from open counts without changing protection. History keeps what happened at the time. A
+          rule can expire while an alert still needs review.
         </p>
       </Guide>
       <Guide title="Automatic protection" icon={<ShieldCheck />}>

@@ -518,6 +518,8 @@ func (h *trafficHistory) close() {
 	}
 }
 func (d *desktopShield) clearConnections() error {
+	d.app.ops.Lock()
+	defer d.app.ops.Unlock()
 	h := d.history
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -566,5 +568,16 @@ func (d *desktopShield) clearConnections() error {
 	clear(d.registry.results)
 	d.registry.mu.Unlock()
 	d.context.Store(nil)
-	return h.updateStatus(false)
+	d.app.mu.Lock()
+	clear(d.alertGroups)
+	d.app.mu.Unlock()
+	clear(d.observed)
+	d.refreshDenials()
+	if d.state.MessageType == "alert" {
+		d.state.MessageType = ""
+		d.state.Message = ""
+	}
+	err = h.updateStatus(false)
+	d.publish()
+	return err
 }

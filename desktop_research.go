@@ -263,7 +263,7 @@ func (d *desktopShield) research(ctx context.Context, raw string) (ipResearch, e
 		v.Fresh = d.app.currentList(list, now)
 		v.ListDate = list.Updated.UnixMilli()
 	}
-	err = d.app.db.QueryRowContext(ctx, `SELECT COUNT(*),COALESCE(SUM(direction='inbound'),0),COALESCE(SUM(verdict='blocked'),0),COALESCE(SUM(severity<>''),0),COALESCE(MIN(ts),0),COALESCE(MAX(ts),0) FROM desktop_log WHERE remote=?`, v.IP).Scan(&v.Seen, &v.Inbound, &v.Denied, &v.Alerts, &v.First, &v.Last)
+	err = d.app.db.QueryRowContext(ctx, `SELECT COUNT(*),COALESCE(SUM(direction='inbound'),0),COALESCE(SUM(id>0 AND `+openDenialSQL+`),0),COALESCE(SUM(id>0 AND `+openAlertSQL+`),0),COALESCE(MIN(ts),0),COALESCE(MAX(ts),0) FROM desktop_log WHERE remote=?`, v.IP).Scan(&v.Seen, &v.Inbound, &v.Denied, &v.Alerts, &v.First, &v.Last)
 	if err != nil || v.Seen == 0 {
 		return v, err
 	}

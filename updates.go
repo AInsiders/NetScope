@@ -128,7 +128,11 @@ func (a *App) refreshFeeds(ctx context.Context, client *http.Client, now time.Ti
 	a.network.Store(n)
 	a.invalidateCandidates()
 	a.mu.Unlock()
+	if err := a.resolveDelisted(n, time.Now()); err != nil {
+		a.storageError(err)
+	}
 	if d := a.desktop; d != nil {
+		d.refreshDenials()
 		d.listFloor.Store(n.Updated.UnixMilli())
 		clear(d.first)
 		d.reconcile(time.Now().UnixMilli())

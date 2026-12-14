@@ -257,7 +257,7 @@ func openStore(path string) (*sql.DB, error) {
 		}
 	}
 	if path == ":memory:" {
-		if _, err = db.Exec(sessionSources); err != nil {
+		if _, err = db.Exec(sessionSources + "CREATE INDEX session_open_denials ON events(direction) WHERE " + openWindowsDenialSQL); err != nil {
 			db.Close()
 			return nil, err
 		}
@@ -378,6 +378,14 @@ func makeFilter(q url.Values, now int64) (f filter, err error) {
 	}
 	for _, s := range []string{"direction", "origin", "verdict", "severity", "review", "country", "iface", "signature", "decision", "matched", "sha256"} {
 		if v := q.Get(s); v != "" {
+			if s == "review" && v == "open" {
+				f.add("id>0 AND (" + openAlertSQL + " OR " + openDenialSQL + ")")
+				continue
+			}
+			if s == "review" && v == "closed" {
+				f.add("review IN ('safe','reviewed','resolved')")
+				continue
+			}
 			if s == "matched" && v == "any" {
 				f.add("matched<>''")
 				continue

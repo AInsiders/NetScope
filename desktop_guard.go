@@ -175,6 +175,8 @@ type desktopShield struct {
 	history                     *trafficHistory
 	metrics                     trafficMeters
 	alertGroups                 map[string]int64 // guarded by App.mu
+	noticeKeys                  []string
+	noticeEvent                 int64
 	app                         *App
 	files                       *sourceOps
 	identify                    func(uint32, string) string
@@ -222,6 +224,7 @@ func attachDesktop(a *App) *desktopShield {
 	return d
 }
 func (d *desktopShield) publish() {
+	d.state.AutoTotal = uint64(len(d.active))
 	s := d.state
 	if d.devices != nil {
 		switch d.devices.mode.Load() {
@@ -265,7 +268,57 @@ func (d *desktopShield) publish() {
 	a.mu.Unlock()
 	d.lastUpdate = time.Now().UnixMilli()
 }
+func (d *desktopShield) noticeFor(e Event, kind, detail string, now int64) {
+	// Classification, storage and this callback can straddle a user review
+	// or a verified list change. Never resurrect an already closed notice.
+	if kind == "alert" && e.ID > 0 && !d.reportOpen(e.ID) {
+		return
+	}
+	d.notice(kind, detail, now)
+	d.noticeKeys = decisionKeys(e)
+	d.noticeEvent = e.ID
+}
+
+func (d *desktopShield) reportOpen(id int64) bool {
+	var open bool
+	err := d.app.db.QueryRow("SELECT EXISTS(SELECT 1 FROM events WHERE id=? AND ("+openAlertSQL+" OR "+openDenialSQL+"))", id).Scan(&open)
+	if err != nil {
+		d.app.storageError(err)
+	}
+	return open
+}
+
+func (d *desktopShield) clearReviewNotice(key string) {
+	if d.state.MessageType == "alert" && slices.Contains(d.noticeKeys, key) {
+		d.state.MessageType = ""
+		d.state.Message = ""
+		d.noticeKeys = nil
+	}
+	d.refreshDenials()
+}
+
+// Denials are reports, not rule installations. Count only unresolved reports
+// still retained in this session. The in-memory index covers both counters.
+func (d *desktopShield) refreshDenials() {
+	var total, incoming uint64
+	err := d.app.db.QueryRow("SELECT COUNT(*),coalesce(sum(direction='inbound'),0) FROM events WHERE "+openWindowsDenialSQL).Scan(&total, &incoming)
+	if err != nil {
+		d.app.storageError(err)
+		return
+	}
+	d.state.Denied = total
+	d.state.InboundDenied = incoming
+	if d.state.MessageType == "alert" && d.noticeEvent > 0 && !d.reportOpen(d.noticeEvent) {
+		d.state.MessageType = ""
+		d.state.Message = ""
+		d.noticeKeys = nil
+		d.noticeEvent = 0
+	}
+}
+
 func (d *desktopShield) notice(kind, detail string, now int64) {
+	d.noticeKeys = nil
+	d.noticeEvent = 0
 	d.state.Message = detail
 	d.state.MessageAt = max(now, d.state.MessageAt+1)
 	d.state.MessageType = kind
@@ -352,11 +405,10 @@ func (d *desktopShield) arm(m threatMemory, reason string, now int64) bool {
 	}
 	d.active[f] = activeFilter{m, now, until, reason}
 	d.recent = append(d.recent, now)
-	d.state.AutoTotal++
 	d.app.mu.Lock()
 	d.app.sys.LastRuleError = ""
 	d.app.mu.Unlock()
-	d.notice("blocked", fmt.Sprintf("Blocked new %s TCP connections for %s · %s · port %d. %s.", f.Scope.Direction, f.program(), f.Scope.Peer, f.Scope.Port, reason), now)
+	d.noticeFor(f.event(), "blocked", fmt.Sprintf("Blocked new %s TCP connections for %s · %s · port %d. %s.", f.Scope.Direction, f.program(), f.Scope.Peer, f.Scope.Port, reason), now)
 	return true
 }
 func (d *desktopShield) ruleError(message string, now int64) {
@@ -376,7 +428,7 @@ func (d *desktopShield) release(f applicationFilter, why string) error {
 		}
 	}
 	delete(d.active, f)
-	if len(d.active) == 0 && d.state.MessageType == "blocked" {
+	if d.state.MessageType == "blocked" && (len(d.active) == 0 || slices.Contains(d.noticeKeys, contextKey(f.event()))) {
 		d.state.MessageType = ""
 		d.state.Message = ""
 	}
@@ -454,7 +506,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 		incoming := !initial && e.Direction == "inbound" && e.Transport == "TCP" && e.Origin == "AI" && e.Severity == "medium"
 		if e.Severity != "" && e.Review == "pending" && e.List != "safe" && e.Match != "test" && (e.Severity == "critical" || e.Severity == "high" || incoming) {
 			if d.state.MessageType != "blocked" || now-d.state.MessageAt > 15000 {
-				d.notice("alert", fmt.Sprintf("%s · %s · %s/%d. Review the evidence in Threats.", e.Title, e.Remote, e.Transport, e.Port), now)
+				d.noticeFor(e, "alert", fmt.Sprintf("%s · %s · %s/%d. Review the evidence in Threats.", e.Title, e.Remote, e.Transport, e.Port), now)
 			}
 		}
 		if initial || e.Transport != "TCP" || e.Match == "test" || e.PID <= 4 || e.Program == "" || e.List == "safe" || e.TimeInferred || e.TS > now+5000 || now-e.TS > 120000 || e.Domain != "" || e.FileHash != "" {
@@ -530,6 +582,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 }
 func (d *desktopShield) decisionChanged(dec Decision, e *Event) {
 	now := time.Now().UnixMilli()
+	d.clearReviewNotice(dec.Key)
 	clear(d.first)
 	d.reconcile(now)
 	if dec.Choice == "threat" && e != nil && (e.Interface == "Windows events" || e.Interface == "TCP table") {

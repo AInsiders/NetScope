@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -278,4 +279,75 @@ func TestDesktopEncryptedHistoryPressure(t *testing.T) {
 		t.Fatal("unbounded metadata", err)
 	}
 	t.Logf("Wrote %d encrypted records. Retained the newest %d in %d bytes under a 12 MiB test budget. Restored in %s.", total, status.Records, status.Bytes, time.Since(loadStart))
+}
+
+func TestResolutionHistoryAfterCorrectionAndRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "logs", "history.db")
+	d, h := testJournal(t, path)
+	now := time.Now()
+	e := socketSample("192.168.2.35", 50011, now.Add(-15*time.Second).UnixMilli())
+	e.Origin = "Firewall"
+	e.Interface = "Windows firewall"
+	e.Verdict = "blocked"
+	e.Review = "pending"
+	e.Severity = "high"
+	reports := []Event{e, e}
+	reports[1].Review = "grouped"
+	reports[1].TS++
+	if err := saveEvents(d.app.db, reports); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.flush(now, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.app.review(reports[0].ID, "threat"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.flush(now, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.app.review(reports[0].ID, "safe"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.flush(now, true); err != nil {
+		t.Fatal(err)
+	}
+	h.close()
+	next, _ := testJournal(t, path)
+	expectOverview(t, next, 0, 0, 0, 0)
+	q := url.Values{"window": {"0"}, "history": {"1"}, "verdict": {"blocked"}}
+	for _, review := range []string{"safe", "open"} {
+		q.Set("review", review)
+		f, err := makeFilter(q, now.UnixMilli())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := next.app.extendFilter(&f, q); err != nil {
+			t.Fatal(err)
+		}
+		p, err := queryPage(context.Background(), next.app.db, f, 25, 0, now.UnixMilli())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if review == "safe" && p.Total != 2 || review == "open" && p.Total != 0 {
+			t.Fatal("restored review status", review, p.Total)
+		}
+		for _, r := range p.Events {
+			if r.ID >= 0 || r.Review != "safe" || r.Severity != "high" || r.Verdict != "blocked" {
+				t.Fatal("damaged evidence")
+			}
+		}
+	}
+	gen := next.generation.Load()
+	next.eventBatch([]networkSignal{{Drop: true, TS: now.UnixMilli(), Src: netip.MustParseAddrPort(sampleLocal + ":50390"), Dst: netip.MustParseAddrPort("192.168.2.35:4000")}}, gen)
+	if next.state.Denied != 1 {
+		t.Fatal("missing live denial")
+	}
+	if err := next.clearConnections(); err != nil {
+		t.Fatal(err)
+	}
+	if next.state.Denied != 0 || next.state.InboundDenied != 0 {
+		t.Fatal("stale counters after history clear")
+	}
+	expectOverview(t, next, 0, 0, 0, 0)
 }

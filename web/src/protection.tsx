@@ -713,7 +713,10 @@ function ProtectionHistory() {
     </Panel>
   )
 }
-export function ProtectionPage() {
+export function ProtectionPage({ focusActive = false }: { focusActive?: boolean }) {
+  useEffect(() => {
+    if (focusActive) document.querySelector('.history-card')?.scrollIntoView({ block: 'start' })
+  }, [focusActive])
   const { system: s } = useApp()
   const d = s.desktop
   return (
@@ -728,17 +731,26 @@ export function ProtectionPage() {
           onClick={() => go('traffic', { window: '0' })}
         />
         <Stat
-          title="Incoming denials"
+          title="Open inbound denials"
           value={d.inboundDenied}
           icon={ArrowDownLeft}
-          tip={d.health.dropReports ? 'Reported by Windows' : 'Reports unavailable'}
-          onClick={() => go('traffic', { window: '0', direction: 'inbound', verdict: 'blocked' })}
+          tip={d.health.dropReports ? 'Windows reports this session' : 'Reports unavailable'}
+          onClick={() =>
+            go('traffic', {
+              window: '0',
+              direction: 'inbound',
+              verdict: 'blocked',
+              review: 'open',
+              iface: 'Windows firewall',
+            })
+          }
         />
         <Stat
-          title="Automatic rules"
+          title="Active blocks"
           value={d.active.length}
           icon={ShieldCheck}
-          tip={count(d.autoTotal) + ' applied this session'}
+          tip="Automatic rules in effect now"
+          onClick={() => go('firewall', { focus: 'active' })}
         />
         <Stat
           title="Learning samples"
@@ -784,7 +796,12 @@ export function AppsPage() {
   const [search, type] = useState('')
   const [selected, select] = useState<Program>()
   const traffic = (p: Program) =>
-    go('traffic', {
+    go(mode === 'alerts' ? 'alerts' : 'traffic', {
+      ...(mode === 'alerts'
+        ? { review: 'open' }
+        : mode === 'denied'
+          ? { review: 'open', verdict: 'blocked' }
+          : {}),
       ...(p.program ? { program: p.program } : { unidentified: '1' }),
       ...(p.image && s.config.programs ? { image: p.image } : {}),
       window: span,
@@ -819,8 +836,8 @@ export function AppsPage() {
           <div className="scope-buttons">
             {[
               ['all', 'All apps'],
-              ['alerts', 'Alerts'],
-              ['denied', 'Blocked'],
+              ['alerts', 'Open alerts'],
+              ['denied', 'Open denials'],
             ].map(([k, t]) => (
               <button key={k} aria-pressed={mode === k} onClick={() => set(k)}>
                 {t}
@@ -855,8 +872,8 @@ export function AppsPage() {
                   <th>Peers</th>
                   <th>Incoming</th>
                   <th>Outgoing</th>
-                  <th>Alerts</th>
-                  <th>Blocked</th>
+                  <th>Open alerts</th>
+                  <th>Open denials</th>
                   <th>Latest</th>
                 </tr>
               </thead>

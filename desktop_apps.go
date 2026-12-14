@@ -28,7 +28,7 @@ func (a *App) programs(ctx context.Context, q url.Values) ([]programSummary, err
 	if span > 0 {
 		since = time.Now().UnixMilli() - span*1000
 	}
-	query := `SELECT e.program,SUM(e.direction='inbound'),SUM(e.direction='outbound'),COUNT(DISTINCT e.remote),SUM(e.severity!=''),SUM(e.verdict='blocked'),MAX(e.ts), `
+	query := `SELECT e.program,SUM(e.direction='inbound'),SUM(e.direction='outbound'),COUNT(DISTINCT e.remote),SUM(` + openAlertSQL + `),SUM(` + openDenialSQL + `),MAX(e.ts), `
 	const where = ` WHERE e.ts>=? AND e.iface IN ('Windows events','Windows firewall','TCP table') GROUP BY e.program COLLATE NOCASE`
 	if a.desktop != nil && a.desktop.files != nil && a.settings().Programs {
 		// SQLite selects e.id from the row with MAX(e.ts). There is only one

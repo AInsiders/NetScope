@@ -1467,6 +1467,7 @@ td.row-menu {
 }
 .badge.idle,
 .badge.paused,
+.badge.resolved,
 .badge.reviewed {
   background: #212c3b;
   color: #b8c6da;

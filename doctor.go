@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const version = "1.2.0"
+const version = "1.2.1"
 
 type need struct {
 	Feature string `json:"feature"`

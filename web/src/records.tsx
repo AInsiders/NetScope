@@ -64,7 +64,7 @@ import {
 const fields = [
   ['area', 'Network', ['internet', 'nearby', 'lan', 'private', 'device', 'group', 'special']],
   ['direction', 'Direction', ['inbound', 'outbound', 'local', 'unknown']],
-  ['verdict', 'Status', ['observed', 'flagged', 'blocked']],
+  ['verdict', 'Original status', ['observed', 'flagged', 'blocked']],
   [
     'protocol',
     'Protocol',
@@ -94,7 +94,7 @@ const fields = [
   ['matched', 'Database match', ['any', 'ip', 'domain', 'sha256', 'cve', 'test']],
   ['decision', 'List at detection', ['safe', 'threat']],
   ['severity', 'Severity', ['critical', 'high', 'medium', 'low']],
-  ['review', 'Review status', ['pending', 'safe', 'threat', 'reviewed', 'grouped']],
+  ['review', 'Review status', ['open', 'pending', 'safe', 'threat', 'reviewed', 'resolved', 'grouped']],
 ] as const
 const inputs = [
   ['lookup', 'Network or vendor', 'Operator, ASN, adapter or cached name'],
@@ -553,10 +553,12 @@ export function Traffic({
             <div className="segmented">
               {[
                 ['pending', 'Pending'],
-                ['all', 'All threats'],
+                ['open', 'Open'],
+                ['all', 'History'],
                 ['threat', 'Confirmed'],
                 ['safe', 'Safe'],
                 ['reviewed', 'Reviewed'],
+                ['resolved', 'Resolved'],
               ].map(([v, t]) => (
                 <button
                   key={v}
@@ -631,6 +633,11 @@ export function Traffic({
               onChange={(sort) => update({ ...filters, sort })}
             />
           </div>
+        </div>
+      )}
+      {review && filters.review === 'open' && (
+        <div className="archive-note">
+          Pending and confirmed alerts for this period. History includes closed reports and grouped copies.
         </div>
       )}
       {historical && (
@@ -767,7 +774,13 @@ export function Traffic({
                       </td>
                       <td>{e.origin}</td>
                       <td>
-                        <Badge value={e.severity} />
+                        {isClosed(e.review) ? (
+                          <span className="muted" title="Severity at detection">
+                            {capitalize(e.severity)}
+                          </span>
+                        ) : (
+                          <Badge value={e.severity} />
+                        )}
                       </td>
                       <td>
                         <span className={'advice ' + e.advice}>
@@ -838,7 +851,7 @@ export function Traffic({
                         )}
                       </td>
                       <td>
-                        <Badge value={e.verdict} />
+                        <RecordStatus event={e} />
                       </td>
                     </>
                   )}
@@ -902,6 +915,21 @@ export function Traffic({
   )
 }
 
+function isClosed(review: string) {
+  return ['safe', 'reviewed', 'resolved'].includes(review)
+}
+
+function RecordStatus({ event: e }: { event: Flow }) {
+  if (isClosed(e.review) || e.review === 'grouped') {
+    return (
+      <span title={'At detection · ' + capitalize(e.verdict)}>
+        <Badge value={e.review} />
+      </span>
+    )
+  }
+  return <Badge value={e.verdict}>{e.verdict === 'blocked' ? 'Denied' : undefined}</Badge>
+}
+
 function ProtectionReason({ event }: { event: Flow }) {
   const { revision } = useApp()
   const { value, error } = useData<{ title: string; detail: string; until?: number }>(
@@ -928,10 +956,11 @@ function ProtectionReason({ event }: { event: Flow }) {
 }
 
 export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => void }) {
-  const { system: s, notify, refresh } = useApp()
+  const { system: s, notify, refresh, confirm } = useApp()
   const [saving, wait] = useState(false)
   const actionable = e.id > 0 && e.network?.area !== 'device'
   const [reviewed, setReviewed] = useState(e.review)
+  const current = { ...e, review: reviewed }
   type ReviewUpdate = { trained: boolean; reward: number; advice: string; priority: number; key: string }
   const [update, learned] = useState<ReviewUpdate>()
   const [reviewError, reportError] = useState('')
@@ -945,7 +974,7 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
       refresh()
       notify(
         choice === 'reviewed'
-          ? 'Review saved'
+          ? 'Reviewed · Removed from open counts'
           : (choice === 'safe' ? 'Whitelisted' : 'Blacklisted') +
               (feedback.trained ? ' · Learning updated' : ''),
       )
@@ -958,7 +987,15 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
   return (
     <Modal
       drawer
-      title={e.title || 'Connection details'}
+      title={
+        reviewed === 'safe'
+          ? 'Marked safe'
+          : reviewed === 'resolved'
+            ? 'Resolved report'
+            : reviewed === 'reviewed'
+              ? 'Closed report'
+              : e.title || 'Connection details'
+      }
       eyebrow={e.origin + ' · ' + dateTime(e.ts)}
       onClose={onClose}
       footer={
@@ -992,12 +1029,20 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
     >
       <div className="vertical detail">
         <div className="inline">
-          <Badge value={e.verdict} />
-          {e.severity && <Badge value={e.severity} />}
+          <RecordStatus event={current} />
+          {e.severity && !isClosed(reviewed) && reviewed !== 'grouped' && <Badge value={e.severity} />}
           <Direction value={e.direction} />
         </div>
         {e.id < 0 && <span className="archive-note">Saved observation · View only</span>}
-        <ExplainConnection e={e} />
+        <ExplainConnection e={current} />
+        {(isClosed(reviewed) || reviewed === 'grouped') && (
+          <p className="small muted">
+            Recorded at the time · {e.title && e.review !== 'grouped' ? e.title + ' · ' : ''}
+            {capitalize(e.verdict)}
+            {e.severity ? ' · ' + capitalize(e.severity) + ' severity' : ''}. This record is excluded from
+            open counts.
+          </p>
+        )}
         {['Windows events', 'TCP table', 'Windows firewall'].includes(e.iface) && (
           <ConnectionSource key={'source-' + e.id} id={e.id} />
         )}
@@ -1095,7 +1140,10 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
               {reviewed === 'safe' || reviewed === 'threat' ? (
                 <div className="decision-open">
                   <p className="inline">
-                    <CheckCheck size={16} /> Your decision is recorded.
+                    <CheckCheck size={16} />{' '}
+                    {reviewed === 'safe'
+                      ? 'This match is safe and excluded from automatic blocking.'
+                      : 'This match is confirmed as a threat.'}
                   </p>
                   <button
                     className="inline-action"
@@ -1106,6 +1154,32 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                   >
                     View {reviewed === 'safe' ? 'whitelist' : 'blacklist'} <ArrowRight size={14} />
                   </button>
+                  {reviewed === 'threat' && (
+                    <button
+                      className="button safe-review"
+                      disabled={saving}
+                      onClick={() =>
+                        confirm({
+                          title: 'Mark this match safe?',
+                          text:
+                            'This will trust the ' +
+                            (e.sha256
+                              ? 'file hash'
+                              : e.domain
+                                ? 'hostname'
+                                : e.program
+                                  ? 'app, peer, direction and service'
+                                  : 'peer, direction and service') +
+                            '. Matching alerts will leave the open counts and NetScope will release matching automatic blocks. Other Windows policies and approved-only restrictions still apply.',
+                          button: 'Mark safe',
+                          action: () => review('safe'),
+                        })
+                      }
+                    >
+                      <ThumbsUp size={15} />
+                      Mark safe instead
+                    </button>
+                  )}
                 </div>
               ) : (
                 <>
@@ -1118,7 +1192,8 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                         : e.program
                           ? 'application, peer and service'
                           : 'peer and service'}{' '}
-                    to your whitelist. Confirm threat adds it to your blacklist.{' '}
+                    to your whitelist, closes matching alerts and releases matching automatic blocks. Confirm
+                    threat adds it to your blacklist.{' '}
                     {s.config.feedback
                       ? 'Your decision teaches the model how to prioritize similar alerts.'
                       : 'Learning is paused. Your lists still apply.'}
@@ -1138,11 +1213,16 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                       Confirm threat
                     </button>
                   </div>
-                  {reviewed === 'pending' && (
-                    <button className="text-btn" onClick={() => review('reviewed')} disabled={saving}>
-                      <Check size={15} />
-                      Mark reviewed without training
-                    </button>
+                  {(reviewed === 'pending' || (!reviewed && e.verdict === 'blocked')) && (
+                    <div>
+                      <button className="text-btn" onClick={() => review('reviewed')} disabled={saving}>
+                        <Check size={15} />
+                        Close report without training
+                      </button>
+                      <p className="small muted">
+                        Closes only this report. Choose Mark safe to release matching automatic blocks.
+                      </p>
+                    </div>
                   )}
                 </>
               )}

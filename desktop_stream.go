@@ -180,20 +180,19 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 	}
 	if len(drops) > 0 && gen == d.generation.Load() {
 		d.describeConnections(drops)
-		if err := saveEvents(a.db, drops); err != nil {
+		if err := a.saveAssessed(drops); err != nil {
 			a.storageError(err)
 			return
 		}
 		a.ops.Lock()
 		for _, e := range drops {
-			d.state.Denied++
 			if e.Direction == "inbound" {
-				d.state.InboundDenied++
-				if e.List != "safe" && (time.Now().UnixMilli()-d.lastAlert > 10000 || e.Severity == "critical") {
-					d.notice("alert", fmt.Sprintf("Windows denied an incoming %s connection on port %d. Review the attempt in Traffic.", e.Transport, e.Port), time.Now().UnixMilli())
+				if e.Review != "safe" && e.Review != "resolved" && e.Review != "grouped" && e.List != "safe" && (time.Now().UnixMilli()-d.lastAlert > 10000 || e.Severity == "critical") {
+					d.noticeFor(e, "alert", fmt.Sprintf("Windows denied an incoming %s connection on port %d. Review the attempt in Traffic.", e.Transport, e.Port), time.Now().UnixMilli())
 				}
 			}
 		}
+		d.refreshDenials()
 		d.publish()
 		a.ops.Unlock()
 	}
@@ -269,8 +268,13 @@ func (d *desktopShield) run(ctx context.Context) {
 			prune = now.Add(45 * time.Second)
 			// The UI retains bounded session history only. All events are assessed
 			// before this display history is trimmed.
-			if _, err := a.db.Exec("DELETE FROM events WHERE id <= (SELECT max(id)-100000 FROM events)"); err != nil {
+			if result, err := a.db.Exec("DELETE FROM events WHERE id <= (SELECT max(id)-100000 FROM events)"); err != nil {
 				a.storageError(fmt.Errorf("event retention: %w", err))
+			} else if count, _ := result.RowsAffected(); count > 0 {
+				a.ops.Lock()
+				d.refreshDenials()
+				d.publish()
+				a.ops.Unlock()
 			}
 		}
 		if len(batch) > 0 {

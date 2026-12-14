@@ -338,7 +338,7 @@ function DeviceModal({ close }: { close: () => void }) {
           </Info>
           <Info label="Windows events">{s.desktop.health.live ? 'Connected' : 'Unavailable'}</Info>
           <Info label="Protected startup peers">{count(s.startupProtected)}</Info>
-          <Info label="Blocked attempts">{count(s.desktop.denied)} reported by Windows</Info>
+          <Info label="Open denial reports">{count(s.desktop.denied)} from Windows this session</Info>
         </div>
         <p className="note">
           Connection history is kept for up to 30 days. History, learning, approvals and decisions are
@@ -424,7 +424,7 @@ function Screen({ initial }: { initial: Record<string, string> }) {
     case 'ids':
       return <IDSPage />
     case 'firewall':
-      return <ProtectionPage />
+      return <ProtectionPage focusActive={initial.focus === 'active'} />
     case 'ai':
       return <EnginePage />
     case 'settings':

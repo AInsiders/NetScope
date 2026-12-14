@@ -158,9 +158,9 @@ export function DecisionPage({ initial }: { initial: Params }) {
   const edit = (d: Entry, remove: boolean) => {
     const to = remove ? 'remove' : d.choice === 'threat' ? 'safe' : 'threat'
     let effect = remove
-      ? 'The exact decision will stop applying.'
+      ? 'This decision will stop applying. Alerts and automatic rules that depended on it will close. New evidence can still trigger a review.'
       : to === 'safe'
-        ? 'Matching automatic blocks will be released. Approved-only rules stay in effect.'
+        ? 'Matching alerts will leave the open count and automatic blocks will be released. Approved-only rules stay in effect.'
         : 'Future matches can trigger temporary blocks when auto-block is on.'
     if (d.trained)
       effect += remove

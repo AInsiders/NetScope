@@ -248,20 +248,26 @@ export function ExplainConnection({ e }: { e: Flow }) {
               : udp
                 ? app + ' sent a UDP message to ' + peer + '.'
                 : app + ' opened a connection to ' + peer + '.'
-  const flagged = !!e.severity && e.list !== 'safe'
-  const next = denied
-    ? 'The attempt was denied. This alone doesn’t establish an attack or show which Windows rule stopped it.'
-    : e.list === 'safe'
-      ? 'A saved decision marked this activity safe. Review it if the app or destination has changed.'
-      : e.list === 'threat'
-        ? 'This matches a threat you confirmed. Check Protection for an active rule.'
-        : e.match === 'ip'
-          ? 'This address matched a threat list. Check the app and the evidence before taking action.'
-          : flagged || v?.reports?.length
-            ? 'Review the evidence below. An unusual connection can also come from a new app, update or change in routine.'
-            : inbound && !f?.reply && !inside
-              ? 'If you weren’t expecting incoming traffic, check which app received it and whether you use that service.'
-              : 'No warning was recorded for this event. That alone cannot establish that a connection is safe.'
+  const closed = ['safe', 'reviewed', 'resolved'].includes(e.review)
+  const flagged = !!e.severity && !closed && e.review !== 'grouped'
+  const next = closed
+    ? (e.review === 'safe' ? 'Marked safe. ' : e.review === 'resolved' ? 'Resolved. ' : 'Reviewed. ') +
+      (denied
+        ? 'The original denial remains in history. Other Windows policies can still deny traffic.'
+        : 'This record is kept for reference and is excluded from open alerts.')
+    : denied
+      ? 'The attempt was denied. This alone doesn’t establish an attack or show which Windows rule stopped it.'
+      : e.list === 'safe'
+        ? 'A saved decision marked this activity safe. Review it if the app or destination has changed.'
+        : e.list === 'threat'
+          ? 'This matches a threat you confirmed. Check Protection for an active rule.'
+          : e.match === 'ip'
+            ? 'This address matched a threat list. Check the app and the evidence before taking action.'
+            : flagged || v?.reports?.length
+              ? 'Review the evidence below. An unusual connection can also come from a new app, update or change in routine.'
+              : inbound && !f?.reply && !inside
+                ? 'If you weren’t expecting incoming traffic, check which app received it and whether you use that service.'
+                : 'No warning was recorded for this event. That alone cannot establish that a connection is safe.'
   const transfer = !!(t?.sends || t?.receives)
   return (
     <section className={'plain-report' + (flagged ? ' flagged-report' : '')}>
@@ -501,7 +507,7 @@ function Research({ address, done }: { address: string; done?: () => void }) {
               <Info label="Connections and reports">
                 {count(v.seen)} · {count(v.inbound)} incoming
               </Info>
-              <Info label="Denied / alerted">
+              <Info label="Open denials / alerts this session">
                 {count(v.denied)} / {count(v.alerts)}
               </Info>
               <Info label="Earliest retained">{dateTime(v.first)}</Info>
@@ -710,7 +716,7 @@ export function Neighbors() {
                   <>
                     <b>{count(n.inbound + n.outbound)} records</b>
                     <small>
-                      {count(n.inbound)} in · {count(n.outbound)} out · {count(n.denied)} denied
+                      {count(n.inbound)} in · {count(n.outbound)} out · {count(n.denied)} open denials
                     </small>
                     <small>{n.programs?.slice(0, 3).join(', ')}</small>
                   </>

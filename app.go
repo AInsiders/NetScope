@@ -614,7 +614,7 @@ func (a *App) ingest(events []Event, actionable bool) error {
 		switch {
 		case d.Choice == "safe" || rule == "trust":
 			sig = blockSignal{}
-			if d.Choice == "safe" && d.Key == contextKey(*e) && e.Severity != "" {
+			if d.Choice == "safe" && (e.Severity != "" || e.Verdict == "blocked") {
 				e.Review = "safe"
 			}
 			if d.Choice == "safe" && e.Remote != "" && a.localEndpoint(*e) {
@@ -666,7 +666,7 @@ func (a *App) ingest(events []Event, actionable bool) error {
 		}
 		a.mu.Unlock()
 	}
-	if err := saveEvents(a.db, events); err != nil {
+	if err := a.saveAssessed(events); err != nil {
 		return err
 	}
 	for _, req := range blocks {

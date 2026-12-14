@@ -57,6 +57,7 @@ export function Badge({ value, children }: { value: string; children?: ReactNode
     safe: 'Safe',
     threat: 'Threat',
     reviewed: 'Reviewed',
+    resolved: 'Resolved',
   }
   return (
     <span className={'badge ' + value}>

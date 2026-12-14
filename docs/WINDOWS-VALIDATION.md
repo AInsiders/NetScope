@@ -10,6 +10,13 @@ Use two authorized, isolated Windows x64 test PCs. Before wider distribution, si
 - Check a valid per-user learning profile from 1.1.x in an isolated upgrade test. Check the approved programs, learned choices and protection preference after migration. Test unreadable data with disposable files only.
 - Verify that a standard account cannot remove the machine installation without administrator permission. Check the Windows administrator removal flow. Closing the app must release dynamic filters. Uninstall preserves user data and the verifier. This is not a password recovery mechanism.
 
+## Resolution and block counts
+
+- Use the offline mock session to compare Open threats with the Open filter, including grouped reports. Compare Active blocks with the automatic rules in Protection, including after expiry and Undo.
+- Confirm an alert and mark it safe. Check matching alerts, grouped copies, open denials and automatic rules. Repeat for a different app and port on the same address to verify the scope stays narrow. Verify prior verdicts in History.
+- Replace a list with a newer verified fixture and confirm that delisted evidence retires. Leave separate IDS evidence and manual confirmations intact. A failed or stale update must not retire alerts.
+- Upgrade a test 1.2.0 machine and verify that existing access, learning, approved apps and history survive. Use disposable fixtures and do not export private activity.
+
 ## Evidence and privacy
 
 - Use known local test applications for long and short TCP connections, UDP replies, loopback and controlled inbound activity. Compare the observed direction, program path, PID, timestamps and endpoint counters with independent test records.

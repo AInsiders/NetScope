@@ -72,7 +72,7 @@ func (a *App) overview(ctx context.Context, q url.Values) (o Overview, err error
 	start := o.Now - span*1000
 	// Totals and the map include the open bucket at the right edge.
 	rows, err := a.db.QueryContext(ctx, `SELECT (ts-?)/?,sum(iif(direction='inbound',bytes,0)),
-		sum(iif(direction='outbound',bytes,0)),sum(verdict='blocked'),sum(severity<>'')
+		sum(iif(direction='outbound',bytes,0)),sum(`+openDenialSQL+`),sum(`+openAlertSQL+`)
 		FROM events WHERE ts>=? AND ts<? GROUP BY 1`, end-span*1000, width, end-span*1000, end)
 	if err != nil {
 		return o, err
@@ -116,8 +116,8 @@ func (a *App) overview(ctx context.Context, q url.Values) (o Overview, err error
 		t := start - int64(i)*span*1000
 		var records int64
 		err = a.db.QueryRowContext(ctx, `SELECT coalesce(sum(iif(direction='inbound',bytes,0)),0),
-			coalesce(sum(iif(direction='outbound',bytes,0)),0),coalesce(sum(verdict='blocked'),0),
-			coalesce(sum(severity<>''),0),count(*) FROM events WHERE ts>? AND ts<=?`, t, t+span*1000).
+			coalesce(sum(iif(direction='outbound',bytes,0)),0),coalesce(sum(`+openDenialSQL+`),0),
+			coalesce(sum(`+openAlertSQL+`),0),count(*) FROM events WHERE ts>? AND ts<=?`, t, t+span*1000).
 			Scan(&b.In, &b.Out, &b.Blocked, &b.Threats, &records)
 		if i == 0 && !o.System.Geo {
 			o.Unmapped = records
@@ -135,7 +135,7 @@ func (a *App) overview(ctx context.Context, q url.Values) (o Overview, err error
 	}
 	o.Locations = []Destination{}
 	if o.System.Geo {
-		rows, err = a.db.QueryContext(ctx, `SELECT country,city,lat,lon,count(*),sum(bytes),sum(verdict='blocked'),sum(severity<>''),max(ts)
+		rows, err = a.db.QueryContext(ctx, `SELECT country,city,lat,lon,count(*),sum(bytes),sum(`+openDenialSQL+`),sum(`+openAlertSQL+`),max(ts)
 		FROM events WHERE ts>? AND ts<=? GROUP BY country,city,lat,lon ORDER BY count(*) DESC`, start, o.Now)
 		if err != nil {
 			return o, err
@@ -174,7 +174,7 @@ func (a *App) overview(ctx context.Context, q url.Values) (o Overview, err error
 			return o, err
 		}
 	}
-	f := filter{where: " WHERE severity<>'' AND review='pending'", order: "ts DESC,id DESC", desktop: a.desktop != nil}
+	f := filter{where: " WHERE " + openAlertSQL + " AND review='pending'", order: "ts DESC,id DESC", desktop: a.desktop != nil}
 	p, err := queryPage(ctx, a.db, f, 6, 0, o.Now)
 	if err != nil {
 		return o, err

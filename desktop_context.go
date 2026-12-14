@@ -261,16 +261,17 @@ func (d *desktopShield) localDevices(ctx context.Context, history bool) (localDe
 	if history {
 		table = "desktop_log"
 	}
-	rows, err := d.app.db.QueryContext(ctx, `SELECT e.remote,e.direction,e.verdict,e.severity,e.ts,e.program,f.data FROM `+table+` e JOIN desktop_facts f ON f.event_id=e.id WHERE f.area IN ('lan','private') ORDER BY e.ts DESC`)
+	rows, err := d.app.db.QueryContext(ctx, `SELECT e.remote,e.direction,(e.id>0 AND `+openDenialSQL+`),(e.id>0 AND `+openAlertSQL+`),e.ts,e.program,f.data FROM `+table+` e JOIN desktop_facts f ON f.event_id=e.id WHERE f.area IN ('lan','private') ORDER BY e.ts DESC`)
 	if err != nil {
 		return result, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var ip, dir, verdict, severity, program string
+		var ip, dir, program string
+		var denied, alert int64
 		var ts int64
 		var raw []byte
-		if err := rows.Scan(&ip, &dir, &verdict, &severity, &ts, &program, &raw); err != nil {
+		if err := rows.Scan(&ip, &dir, &denied, &alert, &ts, &program, &raw); err != nil {
 			return result, err
 		}
 		var f connectionFacts
@@ -296,12 +297,8 @@ func (d *desktopShield) localDevices(ctx context.Context, history bool) (localDe
 		} else {
 			row.Outbound++
 		}
-		if verdict == "blocked" {
-			row.Denied++
-		}
-		if severity != "" {
-			row.Alerts++
-		}
+		row.Denied += denied
+		row.Alerts += alert
 		if len(row.Names) == 0 {
 			row.Names = f.Names
 		}

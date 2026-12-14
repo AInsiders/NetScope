@@ -31,7 +31,10 @@ func (d *desktopShield) explain(ctx context.Context, raw string) (flowExplanatio
 		return flowExplanation{}, errors.New("this record is no longer in the current log")
 	}
 	if e.Interface == "Windows firewall" {
-		return explanation("Denied by Windows", "This is a Windows denial report. NetScope cannot tell which policy caused it."), nil
+		if e.Review == "safe" || e.Review == "reviewed" || e.Review == "resolved" {
+			return explanation("Past Windows denial", "Windows reported this attempt at the time. It is excluded from open counts. Check Protection to see current rules."), nil
+		}
+		return explanation("Denied by Windows", "Windows reported denying this attempt. This report alone does not indicate an active NetScope block."), nil
 	}
 	if e.Interface != "TCP table" && e.Interface != "Windows events" || e.Match == "test" {
 		return explanation("Evidence for review", "Imported records, log alerts and test matches cannot start automatic rules."), nil

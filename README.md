@@ -1,4 +1,4 @@
-# NetScope Desktop 1.2.0
+# NetScope Desktop 1.2.1
 
 A private Windows x64 evaluation build for defensive network monitoring. Read [Getting started](packaging/windows/desktop-start.txt) before installing. This build is unsigned. Use it on an authorized test system and verify the MSI against the release manifest.
 
@@ -13,6 +13,14 @@ Install the machine-wide MSI with Windows administrator approval. Start NetScope
 - **IDS logs** accepts supported local Snort and Suricata output. No IDS engine, capture driver, remote administration agent, background service or demo launcher is installed.
 
 The in-process WebView2 handler checks a fresh renderer session on each protected API request. The lock uses Argon2id, a random salt, a machine-level verifier and delayed retries. Private files use authenticated encryption plus Windows account protection. The lock cannot prevent Windows administrators from managing the PC, or a user from ending their own process. Closing NetScope stops protection and sharing. Keep antivirus, Windows Firewall and operating system updates enabled.
+
+## Understanding the counters
+
+**Open threats** counts pending and confirmed alerts in the selected time window. **Active blocks** counts current NetScope automatic rules across the session. Select a counter to see the underlying items. An expired rule, a duplicate alert or a past Windows denial is never an active block.
+
+Choose **Mark safe** to close matching alerts and release matching automatic blocks, including after a mistaken confirmation. The match follows the decision shown in the review panel. It does not override independent Windows rules, approved-only mode or a pause on a paired PC. **Close report without training** dismisses just one report. **Undo** releases one automatic rule for this session. A confirmed or pending alert can still need review after a rule ends.
+
+A verified fresh list replacement retires alerts based solely on entries that disappeared. An unavailable update cannot clear an independent IDS signal or a user confirmation. **History** preserves original evidence and the latest review status. Saved records from prior sessions are historical and excluded from live totals.
 
 ## Build
 

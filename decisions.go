@@ -197,10 +197,10 @@ func (a *App) reviewInto(id int64, choice string, out *ReviewResult) error {
 	if err != nil {
 		return err
 	}
-	if e.Review == "safe" || e.Review == "threat" {
+	if e.Review == "safe" || e.Review == "threat" && choice != "safe" {
 		return errors.New("already labeled. Use the decision lists to change it")
 	}
-	if e.Review == "reviewed" && choice == "reviewed" {
+	if (e.Review == "reviewed" || e.Review == "resolved") && choice == "reviewed" {
 		return errors.New("already reviewed")
 	}
 	d := Decision{Key: contextKey(e), Choice: choice, Peer: e.Remote, EventID: e.ID, Reason: e.Title}
@@ -287,10 +287,8 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 	var reward int
 	var train, withdraw bool
 	work := func() error {
-		if e != nil {
-			if _, err = tx.Exec("UPDATE events SET review=? WHERE id=?", d.Choice, e.ID); err != nil {
-				return err
-			}
+		if err = a.applyDisposition(tx, d, old); err != nil {
+			return err
 		}
 		if d.Choice == "reviewed" {
 			if _, err = tx.Exec("INSERT INTO audit VALUES (?,?)", now, "Reviewed without training · "+d.Key); err != nil {
@@ -368,15 +366,6 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 				}
 			}
 		}
-		if e == nil && d.EventID != 0 && !forgetOnly {
-			review := d.Choice
-			if d.Choice == "remove" {
-				review = "reviewed"
-			}
-			if _, err = tx.Exec("UPDATE events SET review=? WHERE id=?", review, d.EventID); err != nil {
-				return err
-			}
-		}
 		op := map[string]string{"remove": "Removed decision", "safe": "Whitelist", "threat": "Blacklist"}[d.Choice]
 		message := op + " · " + d.Key
 		if train && reward != 0 {
@@ -393,6 +382,10 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 	}
 	if d.Choice == "reviewed" {
 		a.mu.Unlock()
+		if a.desktop != nil {
+			a.desktop.clearReviewNotice(d.Key)
+			a.desktop.publish()
+		}
 		return nil
 	}
 	if updated != nil {

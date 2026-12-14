@@ -84,8 +84,8 @@ function Spark({ k, list }: { k: keyof Bucket; list: Bucket[] }) {
 const metrics = [
   { key: 'in', name: 'Inbound traffic', icon: ArrowDownLeft, color: 'teal' },
   { key: 'out', name: 'Outbound traffic', icon: ArrowUpRight, color: 'blue' },
-  { key: 'threats', name: 'Threats detected', icon: TriangleAlert, color: 'red' },
-  { key: 'blocked', name: 'Blocked connections', icon: ShieldBan, color: 'orange' },
+  { key: 'threats', name: 'Open threats', icon: TriangleAlert, color: 'red' },
+  { key: 'blocked', name: 'Active blocks', icon: ShieldBan, color: 'orange' },
 ] as const
 const comparison: Record<number, string> = {
   300: 'prev. 5 min',
@@ -99,6 +99,33 @@ export function Summary() {
   return (
     <div className="summary">
       {metrics.map(({ key: k, name, icon: Icon, color }) => {
+        if (k === 'blocked') {
+          const active = o.system.desktop.active.length
+          return (
+            <button
+              key={k}
+              className={'panel metric ' + (active ? color : 'teal')}
+              onClick={() => go('firewall', { focus: 'active' })}
+              title="Temporary NetScope threat rules in effect now. Past Windows denials stay in the traffic log."
+            >
+              <span className="metric-head">
+                <span className="metric-symbol">
+                  <Icon size={17} strokeWidth={2.2} />
+                </span>
+                {name}
+              </span>
+              <span className="metric-number">{count(active)}</span>
+              <span className="metric-bottom">
+                {active
+                  ? 'View active rules'
+                  : o.system.config.autoBlock
+                    ? 'No active rules'
+                    : 'Automatic protection off'}{' '}
+                <ArrowRight size={13} />
+              </span>
+            </button>
+          )
+        }
         const n = o.total[k],
           p = o.previous[k]
         const volume = k === 'in' || k === 'out'
@@ -109,26 +136,25 @@ export function Summary() {
         return (
           <button
             key={k}
-            className={'panel metric ' + color}
+            className={'panel metric ' + (k === 'threats' && !n ? 'teal' : color)}
             onClick={() =>
               k === 'threats'
-                ? go('alerts', { review: 'all' })
-                : go(
-                    'traffic',
-                    k === 'blocked'
-                      ? { verdict: 'blocked' }
-                      : { direction: k === 'in' ? 'inbound' : 'outbound' },
-                  )
+                ? go('alerts', { review: 'open' })
+                : go('traffic', { direction: k === 'in' ? 'inbound' : 'outbound' })
             }
             title={
-              'View ' + name.toLowerCase() + '. Previous period: ' + (volume ? bytes(p, true) : count(p))
+              (volume
+                ? 'View ' + name.toLowerCase()
+                : 'Pending and confirmed alerts in this period. Safe, reviewed, resolved and grouped records are excluded') +
+              '. Previous period ' +
+              (volume ? bytes(p, true) : count(p))
             }
           >
             <span className="metric-head">
               <span className="metric-symbol">
                 <Icon size={17} strokeWidth={2.2} />
               </span>
-              {k === 'blocked' ? 'Reported blocks' : k === 'threats' ? 'Threat alerts' : name}
+              {name}
             </span>
             <span className="metric-number">
               {value}
