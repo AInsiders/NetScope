@@ -1,0 +1,11 @@
+/web/node_modules/
+/web/dist/
+/build/
+/bin/
+*.sqlite*
+*.db*
+*.pcap*
+!examples/offline.pcap
+*.log
+__pycache__/
+.venv/

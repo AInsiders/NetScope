@@ -1,0 +1,2 @@
+{"proto":"TCP","src_ap":"203.0.113.77:50482","dst_ap":"192.168.1.24:443","rule":"1:1000101:1","action":"would_drop","msg":"NetScope sample policy alert","class":"Local test","priority":2}
+{"event_type":"alert","src_ip":"192.168.1.24","src_port":52300,"dest_ip":"192.0.2.33","dest_port":443,"proto":"TCP","alert":{"gid":1,"signature_id":1000102,"rev":1,"category":"Local test","severity":3,"signature":"NetScope sample outbound activity","action":"allowed"}}

@@ -1,0 +1,121 @@
+NetScope 1.1.0    |    Windows 10 and 11, 64-bit
+
+Start here
+
+1. Open NetScope System Check from the Start menu. It reports missing
+   optional components without installing anything or changing settings.
+2. Try NetScope Offline Replay or NetScope Demo. The installer already
+   ran 14 offline checks. See NetScope Offline Self-Test for the report.
+3. Open NetScope Monitor for real, read-only traffic observation.
+   Use this mode during remote access. The monitor has no firewall access.
+4. Open NetScope Home Network for guided router setup and device watch.
+5. For automatic blocking, use NetScope Protection on a computer you
+   administer when you have local access. Read "Protection" below first.
+
+Keep the console open. The private dashboard opens in your default browser.
+Keep its session link private. Press Ctrl+C in the console to stop.
+Only one live instance can use the same data profile at a time.
+
+Monitor
+
+The monitor reads Windows adapter totals and TCP snapshots. It estimates
+TCP direction and may miss short sessions. You can turn application names
+and process IDs off in Settings. Short flows, DNS and TLS hostnames require
+packet capture. Some data, including encrypted names, may remain hidden.
+
+For packet metadata with authorized Npcap, stop the monitor and run this
+from PowerShell. Without a packet driver, the default all-adapter mode
+falls back to Windows statistics.
+
+  & "$env:LOCALAPPDATA\NetScope\NetScope.exe" --live --open
+
+Npcap is optional. Driver installation can interrupt connectivity.
+Never change network drivers during a remote session.
+
+Home Network
+
+1. Open NetScope Home Network and choose Router setup. Leave
+   "I'm not sure" selected and choose Show me how for help identifying
+   your Wi-Fi box or provider. Use only a home network you manage.
+2. Device watch checks for unfamiliar devices every 30 seconds. Compare
+   the hardware address with your router's device list. Use Details to
+   mark devices as known. Use Keep connected for essential devices.
+3. Set a parent PIN to make changes. On supported routers, connect with
+   a dedicated local account or key over HTTPS. If the certificate cannot
+   be verified, use your provider's app. Never ignore security warnings.
+
+The local list can be incomplete. Direct pairing supports FRITZ!Box,
+OpenWrt address leases and UniFi gateway client lists. Only compatible
+FRITZ!Box models support confirmed pauses. Other routers use the guide.
+No device is cut off automatically. Resume paused devices in NetScope
+or in the router before ending pairing or uninstalling. Pauses may
+persist after you close NetScope. Pairing ends when NetScope exits.
+This mode does not enable host firewall access.
+
+Protection
+
+Right-click NetScope Protection and choose Run as administrator if you
+want real temporary blocks. With no permission, the app reports the
+problem and continues monitoring. Check Settings, System health.
+
+Protection starts automatic blocking, download checks and network list
+updates enabled unless you previously paused them. Pause any of them
+in Settings. Temporary rules affect qualifying new TCP connections for
+one service and peer for ten minutes. Active peers at startup, private
+addresses, DNS and common management services are excluded.
+Shared services may still be affected. Keep real blocking off when
+losing network access would be disruptive. Use --protect with management
+addresses for additional exclusions. Manual IP blocks are broader and
+can persist. Remove them in Firewall before uninstalling.
+
+The traffic baseline and review model learn locally. Mark safe adds an
+exception to the whitelist. Confirm threat adds a blacklist entry.
+Use Decision lists to correct an entry and its reward. The reported score
+shows agreement with reviews. It cannot guarantee detection of new attacks.
+Keep your browser, operating system and antivirus up to date.
+
+Try a harmless detection
+
+Use Threat library and select test-fingerprint.txt in the installation
+folder. The sample is harmless. Imported indicator-check.ndjson data
+cannot cause real blocks. The file watcher checks new or changed stable
+files in the local Downloads folder, up to 256 MiB. It never executes,
+uploads, quarantines or removes files. Network indicator updates use
+HTTPS. See Data sources.txt for the source and age of the data.
+
+Snort and Suricata
+
+In Monitor, open Snort IDS and choose a local Snort fast, Snort JSON or
+Suricata EVE log. New complete records are read from that point on.
+Select the log again after restarting. Import log also reads older events.
+Sample alerts and the replay file are under %LOCALAPPDATA%\NetScope.
+A separate Snort sensor is required to produce live Snort alerts.
+
+Parental controls
+
+Use a private live session. Set your own PIN and choose categories,
+exceptions and schedules. Save before the panel locks. Choose Setup
+guide, download your paired NetScope Family companion and follow the
+guide in that profile. Keep the folder private. Family restrictions are off
+until configured. Only supported browser profiles with the extension are
+covered. The owner can remove the extension.
+
+Browser threat blocking
+
+Threat site blocking starts on when you pair a supported Chrome or Edge
+profile. Use the separate switch in Parental controls to change it.
+It blocks listed phishing and malware sites, including subdomains,
+outside family hours too. Domain blacklist and whitelist corrections
+sync from Decision lists. Family website exceptions are separate.
+List updates run in Protection. Shared entries expire after 72 hours.
+The last family rules and personal blacklist may continue offline.
+Save changes and verify sync in the extension before relying on them.
+
+Storage and removal
+
+%LOCALAPPDATA%\NetScope\traffic.sqlite contains sensitive local logs,
+reviews, model state and parent settings. Protect it and any exports.
+Resume paused devices, remove manual blocks and remove paired extensions.
+Then stop NetScope and uninstall from Windows Installed apps. Uninstall preserves
+the local data and test reports. No startup task, service, network driver
+or firewall rule is installed by the MSI.

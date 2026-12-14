@@ -1,0 +1,2 @@
+# Harmless local test signature for the bundled PCAP. No blocking actions.
+alert udp 192.0.2.25 any -> 192.0.2.53 53 (msg:"NetScope offline DNS check"; content:"safe-check"; sid:1001001; rev:1;)

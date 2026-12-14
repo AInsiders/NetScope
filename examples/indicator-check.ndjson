@@ -1,0 +1,2 @@
+{"event_type":"fileinfo","src_ip":"192.0.2.25","src_port":50510,"dest_ip":"192.0.2.81","dest_port":443,"proto":"TCP","fileinfo":{"sha256":"ec3cbd9d07d3fe865c92369d68da65990dc23b1d5d8e2d74d695d2e3c20b1894"}}
+{"event_type":"dns","src_ip":"192.0.2.25","src_port":50192,"dest_ip":"192.0.2.53","dest_port":53,"proto":"UDP","dns":{"rrname":"risk-check.netscope.invalid"}}

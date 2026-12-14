@@ -1,0 +1,41 @@
+body {
+  background: #101722;
+  color: #edf3fc;
+  font: 14px/1.5 system-ui;
+  width: 290px;
+  padding: 18px;
+  margin: 0;
+}
+.brand {
+  font-size: 17px;
+  font-weight: 700;
+}
+b {
+  color: #33dec2;
+}
+h1 {
+  font-size: 16px;
+  margin: 20px 0 5px;
+}
+p,
+footer {
+  color: #b6c0d1;
+  font-size: 12px;
+}
+footer {
+  border-top: 1px solid #2c3441;
+  padding-top: 12px;
+}
+button {
+  font: inherit;
+  color: #071615;
+  background: #33dec2;
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 13px;
+  margin: 3px 0 16px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+}

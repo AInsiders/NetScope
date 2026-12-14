@@ -1,0 +1,572 @@
+@media (min-width: 1091px) and (max-height: 979px) {
+  .nav-blocks {
+    padding-block: 5px 10px;
+    gap: 22px;
+  }
+  .nav-group {
+    gap: 3px;
+  }
+  .quick-wrap {
+    padding-block: 12px;
+  }
+  .sidebar-foot {
+    padding-block: 10px;
+  }
+  .nav-link {
+    height: 40px;
+  }
+}
+@media (min-width: 1091px) and (max-height: 840px) {
+  .brand-wrap {
+    height: 67px;
+  }
+  .nav-blocks {
+    padding-block: 0 5px;
+    gap: 16px;
+  }
+  .nav-group {
+    gap: 2px;
+  }
+  .nav-link {
+    height: 36px;
+  }
+  .quick-wrap {
+    padding-block: 8px;
+  }
+  .sidebar-foot {
+    padding-block: 8px;
+  }
+  .control.quick {
+    min-height: 33px;
+  }
+}
+@media (min-width: 1091px) and (max-height: 749px) {
+  .nav-group {
+    gap: 1px;
+  }
+  .nav-link {
+    height: 33px;
+  }
+  .quick-wrap {
+    padding-block: 4px;
+  }
+  .sidebar-foot {
+    padding-block: 6px;
+  }
+  .control.quick {
+    min-height: 30px;
+  }
+}
+.family-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space);
+}
+.family-grid.family-entry {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.family-entry > .vertical {
+  height: 100%;
+}
+.family-unlock {
+  background: radial-gradient(ellipse 88% 60% at 50% -10%, #133431a1, transparent), var(--panel);
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 34px 24px;
+  text-align: center;
+}
+.family-mark {
+  color: var(--teal);
+  border: 1px solid #25594e;
+  background: #11302c;
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-bottom: 21px;
+  box-shadow: 0 0 0 7px #11302c55;
+}
+.family-mark span {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  background: var(--teal);
+  color: #071f1c;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+}
+.family-mark span svg {
+  stroke-width: 2.5px;
+}
+.family-unlock h2 {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+  margin: 7px 0 9px;
+}
+.family-unlock .note {
+  max-width: 365px;
+  margin-bottom: 22px;
+}
+.family-pin {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.family-unlock .family-pin {
+  max-width: 355px;
+  width: 100%;
+}
+.family-sample {
+  background: #0d151f;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  line-height: 1.65;
+  padding: 12px 15px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.family-sample b {
+  font:
+    500 13px 'JetBrains Mono',
+    monospace;
+  color: var(--teal);
+}
+.family-pin .button {
+  height: 41px;
+}
+.family-browser,
+.family-toolbar,
+.family-category,
+.family-detail > div,
+.family-row,
+.family-footnote,
+.family-actions,
+.family-period-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.family-category,
+.family-browser,
+.family-toolbar,
+.family-bottom,
+.family-detail {
+  padding: 16px 21px;
+}
+.family-category {
+  margin: 0 22px;
+  padding: 13px 0;
+  min-height: 65px;
+  border-top: 1px solid var(--line);
+}
+.family-category div,
+.family-browser > div,
+.family-master {
+  flex: 1;
+  min-width: 0;
+}
+.family-category strong,
+.family-browser strong,
+.family-master strong,
+.family-detail strong {
+  font-size: 13.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.family-master strong {
+  font-size: 15px;
+}
+.family-master small,
+.family-category small,
+.family-browser small,
+.family-detail small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  font-weight: 400;
+}
+.family-total,
+.family-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+.family-total {
+  margin-right: 4px;
+}
+.family-icon {
+  height: 36px;
+  width: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+  background: #12312e;
+  flex-shrink: 0;
+}
+.family-icon.adult {
+  color: #fb8995;
+  background: #321f2c;
+}
+.family-icon.gambling {
+  color: var(--orange);
+  background: #32261f;
+}
+.family-icon.video {
+  color: #5bc4f7;
+  background: #132e3c;
+}
+.family-icon.games {
+  color: var(--purple);
+  background: #25213c;
+}
+.family-icon.social {
+  color: #71a9ff;
+  background: #172940;
+}
+.family-actions {
+  margin-left: 12px;
+  padding-left: 25px;
+  border-left: 1px solid var(--border);
+  gap: 20px;
+}
+.family-clock {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.family-clock.urgent {
+  color: var(--orange);
+}
+.family-info,
+.family-body {
+  padding: 0 22px 19px;
+}
+.family-info {
+  margin-top: 6px;
+  line-height: 1.55;
+  color: var(--muted);
+  font-size: 12px;
+}
+.family-body,
+.family-detail,
+.family-period {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 13px;
+}
+.family-detail {
+  padding-block: 22px;
+  gap: 19px;
+}
+.family-detail > div {
+  align-items: flex-start;
+}
+.family-detail svg {
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--teal);
+}
+.family-row {
+  justify-content: space-between;
+}
+.family-period-title {
+  font-size: 13px;
+  gap: 7px;
+}
+.family-period-title span {
+  font-size: 11.5px;
+  color: var(--blue);
+  margin-left: 4px;
+}
+.family-period {
+  background: #0c131d;
+  border-radius: 10px;
+  padding: 15px;
+  border: 1px solid var(--line);
+}
+.family-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.family-week button {
+  padding: 7px 0;
+  line-height: 1;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 530;
+  color: var(--muted);
+  background: #161e29;
+  border: 1px solid var(--border);
+}
+.family-week button[aria-pressed='true'] {
+  color: var(--teal);
+  border-color: #225347;
+  background: #10302e;
+}
+.family-week button:hover {
+  border-color: var(--teal);
+}
+.family-times,
+.family-domains {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.family-body label {
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--body);
+}
+.family-body input[type='time'],
+.family-body .select select {
+  width: 100%;
+  padding-block: 6px;
+  height: 37px;
+}
+.family-times .select {
+  width: 100%;
+}
+.family-body .inline-action {
+  align-self: flex-start;
+}
+.family-body .note {
+  font-size: 12.5px;
+}
+.family-bottom {
+  position: sticky;
+  bottom: 10px;
+  background: #121923fa;
+  box-shadow: 0 4px 22px #02040761;
+  z-index: 3;
+  padding-block: 13px;
+}
+.family-bottom .error-box {
+  margin-bottom: 10px;
+}
+.family-footnote {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 7px;
+}
+.family-footnote svg {
+  color: var(--teal);
+  flex-shrink: 0;
+}
+.family-guide ol {
+  margin: 0;
+  padding-left: 19px;
+}
+.family-guide li {
+  padding-left: 4px;
+}
+.family-guide li + li {
+  margin-top: 16px;
+}
+.family-guide li p {
+  margin-top: 5px;
+  line-height: 1.6;
+  color: var(--body);
+  font-size: 13px;
+}
+.family-guide li::marker {
+  color: var(--teal);
+  font-weight: 600;
+}
+@media (max-width: 1270px) {
+  .family-browser .button {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .family-browser .button svg {
+    display: none;
+  }
+  .family-category,
+  .family-browser,
+  .family-toolbar,
+  .family-bottom,
+  .family-detail {
+    gap: 10px;
+  }
+}
+@media (max-width: 890px) {
+  .family-grid,
+  .family-grid.family-entry {
+    grid-template-columns: 1fr;
+  }
+  .family-actions {
+    gap: 12px;
+  }
+  .family-unlock {
+    padding-block: 30px;
+  }
+}
+@media (max-width: 620px) {
+  .family-total span {
+    display: none;
+  }
+  .family-total {
+    margin-right: 0;
+  }
+  .family-browser,
+  .family-toolbar,
+  .family-bottom,
+  .family-detail {
+    padding: 14px;
+  }
+  .family-category {
+    margin-inline: 14px;
+  }
+  .family-body,
+  .family-info {
+    padding-inline: 14px;
+  }
+  .family-toolbar,
+  .family-row {
+    flex-wrap: wrap;
+  }
+  .family-actions {
+    width: 100%;
+    margin: 1px 0 0;
+    padding: 9px 0 0;
+    justify-content: flex-end;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .family-footnote {
+    width: 100%;
+    font-size: 11.5px;
+  }
+  .family-bottom .family-row {
+    justify-content: flex-end;
+    gap: 9px;
+  }
+  .family-browser .family-icon {
+    display: none;
+  }
+  .family-domains {
+    grid-template-columns: 1fr;
+  }
+  .family-body input[type='time'],
+  .family-body .select select {
+    font-size: 12px;
+    padding-left: 8px;
+  }
+  .family-body .select select {
+    padding-right: 24px;
+  }
+  .family-week {
+    gap: 4px;
+  }
+  .family-icon {
+    width: 31px;
+    height: 31px;
+    border-radius: 8px;
+  }
+  .family-category small,
+  .family-master small,
+  .family-browser small,
+  .family-count,
+  .family-total {
+    font-size: 11px;
+  }
+  .family-page .panel-heading {
+    min-height: 55px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .family-category strong,
+  .family-browser strong,
+  .family-detail strong {
+    font-size: 12.5px;
+  }
+  .family-page .family-unlock {
+    padding: 27px 18px;
+  }
+  .family-bottom {
+    bottom: 4px;
+  }
+}
+
+.family-bottom:not(.dirty) {
+  position: static;
+  box-shadow: none;
+}
+.family-page input,
+.family-page textarea,
+.family-page button,
+.family-page select {
+  scroll-margin-block: 110px;
+}
+.family-bottom.dirty {
+  background: #141d28;
+}
+@media (max-height: 560px) {
+  .family-bottom.dirty {
+    position: static;
+  }
+}
+.requirements .badge {
+  flex-shrink: 0;
+}
+.requirements .control {
+  gap: 10px;
+}
+.requirements .control > div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.requirements .panel-heading {
+  flex-wrap: wrap;
+}
+@media (max-width: 440px) {
+  .requirements .control {
+    align-items: flex-start;
+  }
+  .requirements .badge {
+    max-width: 85px;
+    font-size: 10px;
+  }
+}
+
+.family-threat {
+  padding: 18px 21px;
+}
+.family-threat .control {
+  gap: 14px;
+}
+.family-threat .control > div > span {
+  font-weight: 600;
+}
+.family-threat .control > div > p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.family-threat > .note {
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+@media (max-width: 650px) {
+  .family-threat {
+    padding: 16px;
+  }
+}

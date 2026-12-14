@@ -1,0 +1,1 @@
+{ "timestamp" : "01/15-04:00:40.000000", "proto" : "UDP", "src_addr" : "192.0.2.25", "src_port" : 55040, "dst_addr" : "192.0.2.53", "dst_port" : 53, "rule" : "1:1001001:1", "action" : "allow", "msg" : "NetScope offline DNS check", "class" : "none", "priority" : 0 }

@@ -1,0 +1,42 @@
+{
+  "cisa.json": {
+    "sha256": "efe803f6ad8c0da7e5989c87c658b3ebc656f59d9b9bbc47e84506ddfc232c22",
+    "url": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
+  },
+  "gambling.medium.txt": {
+    "sha256": "db80a4a4840f27ec5ba33fca62cbb114eac7193caf95aeb173224793c287075f",
+    "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/gambling.medium.txt"
+  },
+  "malpedia.json": {
+    "sha256": "1a1523635946c2d25572024b2a89553db11b6a296337cd1bcfd17223b24142b4",
+    "url": "https://raw.githubusercontent.com/MISP/misp-galaxy/main/clusters/malpedia.json"
+  },
+  "mitre-ics.json": {
+    "sha256": "3f6448369f9135ade84ff6437479441530d0b262f910dca991879a7146b524ff",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/ics-attack/ics-attack.json"
+  },
+  "mitre-mobile.json": {
+    "sha256": "632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/mobile-attack/mobile-attack.json"
+  },
+  "mitre.json": {
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json"
+  },
+  "nsfw.txt": {
+    "sha256": "50a6e8f87258aa497b68d70923c5c355139f54ae9df6b78c2c2ea71518696ffb",
+    "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw.txt"
+  },
+  "social.txt": {
+    "sha256": "237bbb9b77206832f5bc22e7eb8167c85b5ad3d08cd29aad057b36ed0edeed8f",
+    "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/social.txt"
+  },
+  "tif-ips.txt": {
+    "sha256": "a22173b35c1309cc10eb7cd088039a31370d82cccb80bd67e7bad12e2ae67ef2",
+    "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/ips/tif.txt"
+  },
+  "tif.txt": {
+    "sha256": "6fa2fbe1a540d0587f4e821c9d1841b075748ccf3213ad2e39aab26cab5bed5c",
+    "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.txt"
+  }
+}

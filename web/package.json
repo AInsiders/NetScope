@@ -1,0 +1,31 @@
+{
+  "name": "netscope-dashboard",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "world": "node scripts/world.mjs",
+    "format": "prettier --write src/*.tsx src/data.ts src/*.css scripts/world.mjs vite.config.mjs index.html package.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "flag-icons": "^7.8.0",
+    "lucide-react": "^1.91.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "d3-geo": "^3.1.1",
+    "prettier": "3.6.2",
+    "topojson-client": "^3.1.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0",
+    "world-atlas": "^2.0.2"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "addresses": 35108,
+  "checksums": {
+    "catalog.json.gz": "1aa4faab57e56493822e0d5773a60bb3300b34ac31f7737796c166fdb20d6176",
+    "files.bin": "47e80b17816c05c6d7420d209f3e36232f74866e7f474da85bb88a786da73f9f",
+    "tif-ips.txt.gz": "c33c136ec194218cc8e3714df75bed11861467249a2ed3e1924f748a79f9699e",
+    "tif.txt.gz": "58fb40a2dc19912f4a00cbe86ece6564217db639c4daae3548a7c3a63e277fa4"
+  },
+  "cisaVersion": "2026.12.11",
+  "domains": 837364,
+  "ember": [
+    "ELF_test.zip",
+    "PDF_test.zip",
+    "challenge.zip",
+    "ELF_train.zip",
+    "PDF_train.zip",
+    "APK_test.zip",
+    "Dot_Net_test.zip",
+    "APK_train.zip",
+    "Dot_Net_train.zip",
+    "Win64_test.zip",
+    "Win32_test.zip",
+    "Win64_train.zip",
+    "Win32_train.zip"
+  ],
+  "families": 5474,
+  "files": 1622315,
+  "issues": 1826,
+  "kinds": {
+    ".NET": 160829,
+    "APK": 128256,
+    "ELF": 16386,
+    "PDF": 32805,
+    "Win32": 963225,
+    "Win64": 320814
+  },
+  "malware": 4558,
+  "snapshot": "2026-12-13",
+  "version": 1
+}

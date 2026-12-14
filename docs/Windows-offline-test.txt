@@ -1,0 +1,21 @@
+NetScope offline self-test
+windows/amd64  2026-12-14T01:00:05Z
+
+PASS  Isolated SQLite event log
+PASS  Embedded threat database · 1622315 file hashes, 837364 domains and 35108 addresses
+PASS  IPv4 and IPv6 decoding · 43 inbound and 43 outbound
+PASS  Local traffic baseline and novelty scoring
+PASS  Hostname risk, port and CIDR filters
+PASS  Review reward and preference learning after reload
+PASS  Snort JSON and Suricata EVE import
+PASS  Harmless file fingerprint and visible DNS indicator detection
+PASS  Automatic TCP rule simulation · no OS changes
+PASS  Blacklist correction, replacement reward and whitelist release
+PASS  Simulated block and removal · no OS firewall access
+PASS  Bundled dashboard and authenticated local API
+PASS  Five website categories, family exceptions and overnight schedule
+PASS  Guided router setup · simulated device pause and resume
+
+All 14 checks passed.
+
+These checks used embedded samples. They did not connect to a network, open a capture driver, or change firewall, DNS, routing or adapter settings.
