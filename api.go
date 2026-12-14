@@ -79,6 +79,10 @@ func (a *App) handler(key string) http.Handler {
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		companionSync := key != "" && a.opt.Live && r.URL.Path == "/api/family/sync" && r.Method == "POST"
 		frame := "'self' https://*.chatgpt.com https://chatgpt.com https://*.chatgpt.site"
+		if a.desktop != nil {
+			frame = "'none'"
+			w.Header().Set("X-Frame-Options", "DENY")
+		}
 		if key != "" {
 			frame = "'none'"
 			w.Header().Set("X-Frame-Options", "DENY")
@@ -143,6 +147,8 @@ func (a *App) handler(key string) http.Handler {
 			result = a.listDecisions()
 		case "/api/overview":
 			result, err = a.overview(ctx, q)
+		case "/api/programs":
+			result, err = a.programs(ctx, q)
 		case "/api/events", "/api/export":
 			at := time.Now().UnixMilli()
 			f, e := makeFilter(q, at)
@@ -238,6 +244,12 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 			err = errors.New("invalid family request")
 		} else {
 			result, err = a.familyAction(input)
+		}
+	case "/api/desktop":
+		if a.desktop == nil || !p.Confirm {
+			err = errors.New("confirm this action in the Windows app")
+		} else {
+			err = a.desktop.action(r.Context(), p.Action, p.Key)
 		}
 	case "/api/lookup":
 		result, err = a.checkTarget(p.Target)

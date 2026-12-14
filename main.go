@@ -108,7 +108,7 @@ func lockStore(path string) (*os.File, error) {
 	}
 	return f, nil
 }
-func main() {
+func commandLineMain() {
 	if err := run(); err != nil {
 		log.Print(err)
 		if runtime.GOOS == "windows" && flag.Lookup("open") != nil && flag.Lookup("open").Value.String() == "true" {

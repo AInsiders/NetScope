@@ -36,8 +36,6 @@ type Snapshot = {
   cisaVersion: string
   updated: number
   fresh: boolean
-  sampleHash: string
-  sampleHost: string
 }
 type Lookup = {
   key: string
@@ -74,12 +72,12 @@ const digest = async (f: File) => {
   if (f.size > 256 * 1024 * 1024)
     throw new Error('Choose a file up to 256 MiB. For larger files, enter the SHA-256 digest.')
   if (!window.crypto.subtle)
-    throw new Error('Local hashing is unavailable in this browser. Enter a SHA-256 digest instead.')
+    throw new Error('Local hashing is unavailable in this window. Enter a SHA-256 digest instead.')
   const b = await window.crypto.subtle.digest('SHA-256', await f.arrayBuffer())
   return Array.from(new Uint8Array(b), (v) => v.toString(16).padStart(2, '0')).join('')
 }
 
-function LookupForm({ db, initial }: { db: Snapshot; initial: string }) {
+function LookupForm({ initial }: { initial: string }) {
   const { system: s, change, busy } = useApp()
   const [entry, write] = useState(initial)
   const [result, show] = useState<Lookup>()
@@ -147,33 +145,22 @@ function LookupForm({ db, initial }: { db: Snapshot; initial: string }) {
           </button>
         </form>
         <div className="lookup-actions">
-          {!s.demo && (
-            <>
-              <input
-                type="file"
-                ref={file}
-                hidden
-                aria-label="Select a local file"
-                onChange={(e) => {
-                  const f = e.currentTarget.files?.[0]
-                  if (f) void check('', f)
-                  e.currentTarget.value = ''
-                }}
-              />
-              <button className="button" disabled={pending} onClick={() => file.current?.click()}>
-                <FileSearch size={15} /> Check file
-              </button>
-            </>
-          )}
-          <button className="inline-action" disabled={pending} onClick={() => check(db.sampleHash)}>
-            Try a test hash <ArrowRight size={14} />
+          <input
+            type="file"
+            ref={file}
+            hidden
+            aria-label="Select a local file"
+            onChange={(e) => {
+              const f = e.currentTarget.files?.[0]
+              if (f) void check('', f)
+              e.currentTarget.value = ''
+            }}
+          />
+          <button className="button" disabled={pending} onClick={() => file.current?.click()}>
+            <FileSearch size={15} /> Check file
           </button>
         </div>
-        <p className="scope-hint">
-          {s.demo
-            ? 'Use sample data in this demo. Local file checks are available in the installed app.'
-            : 'Your browser computes SHA-256 locally. Only the digest goes to your private monitor.'}
-        </p>
+        <p className="scope-hint">NetScope checks SHA-256 locally. The file stays on this PC.</p>
         {error && <ErrorBox>{error}</ErrorBox>}
         {result && (
           <div className={'lookup-result ' + (result.found && !result.test ? 'hit' : '')} role="status">
@@ -512,7 +499,7 @@ export function LibraryPage({ initial }: { initial: Params }) {
         />
       </div>
       <div className="lookup-grid">
-        <LookupForm db={db} initial={initial.target || ''} />
+        <LookupForm initial={initial.target || ''} />
         <Panel
           className="coverage-panel"
           title="File coverage"

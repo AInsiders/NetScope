@@ -1,19 +1,16 @@
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  ChevronRight,
   Globe2,
-  Maximize2,
   ShieldBan,
   TriangleAlert,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
-import { bytes, count, country, go, time, useApp, type Bucket, type Destination } from './data'
-import { Flag, IconButton, Panel, Empty } from './ui'
-import { land } from './land'
+import { bytes, count, go, time, useApp, type Bucket } from './data'
+import { Panel, Empty } from './ui'
 
 // A monotone cubic interpolator preserves the observed peaks.
 function smooth(values: number[], w: number, h: number, max: number) {
@@ -131,13 +128,7 @@ export function Summary() {
               <span className="metric-symbol">
                 <Icon size={17} strokeWidth={2.2} />
               </span>
-              {o.system.demo
-                ? name
-                : k === 'blocked'
-                  ? 'Reported blocks'
-                  : k === 'threats'
-                    ? 'Threat alerts'
-                    : name}
+              {k === 'blocked' ? 'Reported blocks' : k === 'threats' ? 'Threat alerts' : name}
             </span>
             <span className="metric-number">
               {value}
@@ -314,145 +305,16 @@ export function TrafficChart() {
     </Panel>
   )
 }
-function xy(p: { lon: number; lat: number }) {
-  return [(p.lon + 180) * 2, (84 - p.lat) * 2.2]
-}
-function pointColor(d: Destination) {
-  return d.blocked > d.total * 0.25 ? '#ff716e' : d.alerts > d.total * 0.4 ? '#ffb354' : '#27e2c3'
-}
-function MapCanvas({ large }: { large: boolean }) {
-  const { overview: o, system: s } = useApp()
-  const ref = useRef<SVGSVGElement>(null)
-  const [selected, set] = useState<string>('')
-  const [x, y] = s.home ? xy(s.home) : [0, 0]
-  const nodes = o.locations.slice(0, large ? 220 : 55)
-  const key = (d: Destination) => d.country + d.city + d.lat + d.lon
-  const selectedPoint = nodes.find((d) => key(d) === selected)
-  const id = useId().replaceAll(':', '')
-  const clicked = (d: Destination) => go('traffic', { country: d.country })
-  return (
-    <div className="world">
-      <svg
-        viewBox="0 0 720 318"
-        preserveAspectRatio={large ? 'xMidYMid meet' : 'none'}
-        ref={ref}
-        role="group"
-        aria-label="World map of traffic locations"
-      >
-        <defs>
-          <radialGradient id={'halo' + id}>
-            <stop stopColor="#26e8ca" stopOpacity=".24" />
-            <stop offset="100%" stopColor="#12bfaa" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <path d={land} fill="none" stroke="#41566c" strokeWidth="3.35" strokeLinecap="round" />
-        {s.home && <circle cx={x} cy={y} r={110} fill={'url(#halo' + id + ')'} />}
-        {s.home &&
-          nodes.map((d, i) => {
-            const [endX, endY] = xy(d)
-            const dist = Math.hypot(endX - x, endY - y)
-            if (dist < 8) return null
-            const top = Math.max(-12, Math.min(y, endY) - Math.min(dist * 0.32, 76 + (i % 4) * 12))
-            const path =
-              'M' +
-              x +
-              ',' +
-              y +
-              ' Q' +
-              ((x + endX) / 2 + (endY - y) * 0.18) +
-              ',' +
-              top +
-              ' ' +
-              endX +
-              ',' +
-              endY
-            const active = selected === key(d)
-            return (
-              <g key={key(d)}>
-                <path
-                  d={path}
-                  fill="none"
-                  stroke={pointColor(d)}
-                  strokeWidth={active ? 2.7 : 1.7}
-                  opacity={active ? 0.97 : selected ? 0.13 : d.blocked ? 0.85 : 0.68}
-                />
-                {i % 4 === 1 && (
-                  <circle r="2.3" opacity=".93" fill={pointColor(d)} className="traveler">
-                    <animateMotion
-                      dur={3 + i * 0.16 + 's'}
-                      begin={-i / 2 + 's'}
-                      repeatCount="indefinite"
-                      path={path}
-                    />
-                  </circle>
-                )}
-              </g>
-            )
-          })}
-        {nodes.map((d) => {
-          const [x, y] = xy(d)
-          const color = pointColor(d)
-          return (
-            <g
-              transform={'translate(' + x + ' ' + y + ')'}
-              key={key(d)}
-              tabIndex={0}
-              role="button"
-              aria-label={'Filter traffic from ' + (d.city || country(d.country))}
-              onPointerEnter={() => set(key(d))}
-              onFocus={() => set(key(d))}
-              onPointerLeave={() => set('')}
-              onBlur={() => set('')}
-              onClick={() => clicked(d)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') clicked(d)
-              }}
-              className="map-pin"
-            >
-              <circle r={13} fill={color} fillOpacity=".09" />
-              <circle r={8} fill={color} fillOpacity=".27" />
-              <circle r={selected === key(d) ? 6 : 4} fill={color} />
-            </g>
-          )
-        })}
-        {s.home && (
-          <g transform={'translate(' + x + ' ' + y + ')'} className="home-pin">
-            <circle r={23} fill="#25e4ca" opacity=".12" />
-            <circle r={14} fill="#19dcc0" opacity=".23" />
-            <circle r={9} stroke="#39e6cc" strokeWidth="2" fill="#107d72" />
-            <circle r={5} fill="#edfffb" />
-          </g>
-        )}
-      </svg>
-      {selectedPoint && (
-        <div className="map-tip">
-          <b>
-            <Flag code={selectedPoint.country} />
-            {selectedPoint.city || country(selectedPoint.country)}
-          </b>
-          {count(selectedPoint.total)} {selectedPoint.total === 1 ? 'record' : 'records'} ·{' '}
-          {bytes(selectedPoint.bytes)}
-        </div>
-      )}
-      {!nodes.length && (
-        <div className="map-empty">
-          {s.geo ? 'No mapped connections yet' : 'Connect a local GeoIP City database in setup.'}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function TopPeers() {
-  const { overview, device } = useApp()
+export function TopPeers() {
+  const { overview, span } = useApp()
   const most = overview.peers[0]?.total || 1
   return (
     <Panel
       className="top-peers map-panel"
       title="Most active peers"
       aside={
-        <button className="inline-action" onClick={device}>
-          Map setup <ArrowRight size={14} />
+        <button className="inline-action" onClick={() => go('traffic', { window: span })}>
+          View traffic <ArrowRight size={14} />
         </button>
       }
     >
@@ -463,7 +325,7 @@ function TopPeers() {
       ) : (
         <div className="peer-bars">
           {overview.peers.map((p) => (
-            <button key={p.ip} onClick={() => go('traffic', { remote: p.ip })}>
+            <button key={p.ip} onClick={() => go('traffic', { remote: p.ip, window: span })}>
               <span className="address">{p.ip}</span>
               <span className="peer-track">
                 <i style={{ width: (p.total / most) * 100 + '%' }} />
@@ -478,122 +340,6 @@ function TopPeers() {
     </Panel>
   )
 }
-export function WorldMap({ large = false }: { large?: boolean }) {
-  const { overview: o, system } = useApp()
-  if (!large && !system.geo) return <TopPeers />
-  const locs = new Set(o.locations.map((d) => d.country)).size
-  return (
-    <Panel
-      className={'map-panel' + (large ? ' large' : '')}
-      title="Global connections"
-      aside={
-        large ? (
-          <span className="muted small">{system.home?.city || 'No origin configured'}</span>
-        ) : (
-          <IconButton label="Expand network map" className="map-expand" onClick={() => go('map')}>
-            <Maximize2 size={16} />
-          </IconButton>
-        )
-      }
-    >
-      <MapCanvas large={large} />
-      <div className="map-meta">
-        <span className="map-label">
-          <i />
-          {system.demo ? 'Allowed' : 'Observed'}
-        </span>
-        {o.locations.some((d) => d.blocked <= d.total * 0.25 && d.alerts > d.total * 0.4) && (
-          <span className="map-label flagged">
-            <i />
-            Flagged
-          </span>
-        )}
-        <span className="map-label blocked">
-          <i />
-          Blocked
-        </span>
-        <span className="map-total">
-          <Globe2 size={14} />
-          {locs} {locs === 1 ? 'country' : 'countries'}
-        </span>
-      </div>
-    </Panel>
-  )
-}
-
-export function MapPage() {
-  const { overview: o, system: s, device } = useApp()
-  return (
-    <div className="vertical">
-      <WorldMap large />
-      <Panel
-        title="Remote locations"
-        aside={
-          <button className="inline-action" onClick={device}>
-            Map setup <ArrowRight size={14} />
-          </button>
-        }
-      >
-        {!s.geo ? (
-          <Empty icon={<Globe2 />} title="Location lookup is off">
-            Use a local GeoIP City database to map remote addresses. No IP addresses are sent to a lookup
-            service.
-          </Empty>
-        ) : (
-          <div className="table-scroll">
-            <table className="locations">
-              <thead>
-                <tr>
-                  <th>Country</th>
-                  <th>City</th>
-                  <th>Traffic</th>
-                  <th>Records</th>
-                  <th>Blocked</th>
-                  <th>Threats</th>
-                  <th>Last seen</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {o.locations.map((d, i) => (
-                  <tr
-                    key={i}
-                    tabIndex={0}
-                    onClick={() => go('traffic', { country: d.country })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') go('traffic', { country: d.country })
-                    }}
-                  >
-                    <td>
-                      <span className="inline">
-                        <Flag code={d.country} />
-                        {country(d.country)}
-                      </span>
-                    </td>
-                    <td>{d.city || '—'}</td>
-                    <td>{bytes(d.bytes)}</td>
-                    <td>{count(d.total)}</td>
-                    <td>{count(d.blocked)}</td>
-                    <td>{count(d.alerts)}</td>
-                    <td>{time(d.last)}</td>
-                    <td>
-                      <ChevronRight size={15} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="panel-foot">
-          Approximate locations by IP. Arcs show links to the device, not routing paths. {count(o.unmapped)}{' '}
-          records outside the map.
-        </div>
-      </Panel>
-    </div>
-  )
-}
-
 export function InfoCard({
   title,
   number,

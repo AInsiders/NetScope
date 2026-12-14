@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clipboard,
+  Globe2,
   LoaderCircle,
   Monitor,
   ShieldAlert,
@@ -30,9 +31,7 @@ export function Flag({ code }: { code: string }) {
   return img ? (
     <img className="flag" src={img} alt={code} title={country(code)} />
   ) : (
-    <span className="flag-unknown" title="No location available">
-      ···
-    </span>
+    <Globe2 size={15} className="monitor" aria-label="Remote endpoint" />
   )
 }
 export function Endpoint({ ip, code, local }: { ip: string; code: string; local: boolean }) {
@@ -125,9 +124,12 @@ export function Control({
         checked={s.config[name]}
         disabled={
           busy ||
-          ((name === 'capture' || name === 'ids') && s.replay) ||
-          (name === 'downloads' && (s.demo || s.replay)) ||
-          (name === 'refresh' && !s.autopilot)
+          s.desktop.starting ||
+          ((name === 'capture' || name === 'programs') && s.config.autoBlock) ||
+          (name === 'autoBlock' &&
+            !s.config.autoBlock &&
+            (!s.config.capture || !s.config.programs || !!s.desktop.saveIssue)) ||
+          (name === 'ids' && !s.idsInput)
         }
         onChange={(v) => change({ [name]: v })}
       />

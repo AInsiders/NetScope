@@ -42,6 +42,7 @@ func (p Profile) deviation(x float64) float64 {
 }
 
 type Model struct {
+	privateSalt []byte
 	Policy      Policy                 `json:"policy"`
 	Preferences map[string]*Preference `json:"preferences"`
 	Samples     int64                  `json:"samples"`
@@ -127,14 +128,14 @@ func (m *Model) train(e Event, choice string) {
 	m.Reviews++
 }
 func (m *Model) observe(e Event) {
-	s := serviceKey(e)
+	s := m.bucket(serviceKey(e))
 	p := m.Services[s]
 	value := math.Log1p(float64(e.Bytes))
 	p.add(value, e.TS, e.Packets > 0)
 	if len(m.Services) < 8192 || p.N > 1 {
 		m.Services[s] = p
 	}
-	k := contextKey(e)
+	k := m.bucket(contextKey(e))
 	peer := m.Peers[k]
 	peer.add(value, e.TS, e.Packets > 0)
 	if len(m.Peers) < 40000 || peer.N > 1 {
@@ -247,8 +248,8 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 			return
 		}
 	}
-	peer := m.Peers[contextKey(*e)]
-	service := m.Services[serviceKey(*e)]
+	peer := m.Peers[m.bucket(contextKey(*e))]
+	service := m.Services[m.bucket(serviceKey(*e))]
 	x := math.Log1p(float64(e.Bytes))
 	z := math.Max(peer.deviation(x), service.deviation(x))
 	score := 0
@@ -259,7 +260,13 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 			reasons = append(reasons, "No previous traffic for this peer and service or domain.")
 		}
 		if service.N == 0 {
-			score += 32
+			// Windows socket observations contain no payload or transfer volume.
+			// Novelty alone must not flood the ordinary review queue.
+			if len(m.privateSalt) > 0 && e.Origin == "AI" && e.Packets == 0 && e.Direction == "outbound" {
+				score += 22
+			} else {
+				score += 32
+			}
 			reasons = append(reasons, "This service or application and service combination is new for the device.")
 		}
 		if peer.N > 0 && e.TS-peer.Last > 7*24*time.Hour.Milliseconds() {

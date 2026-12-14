@@ -4,14 +4,12 @@ export const pages = {
   overview: 'Network overview',
   traffic: 'Traffic log',
   alerts: 'Threats',
-  map: 'Network map',
-  devices: 'Home network',
-  ids: 'Snort IDS',
+  apps: 'Applications',
+  ids: 'IDS logs',
   library: 'Threat library',
   lists: 'Decision lists',
-  firewall: 'Firewall',
-  ai: 'AI engine',
-  family: 'Parental controls',
+  firewall: 'Protection',
+  ai: 'AI learning',
   settings: 'Settings',
   help: 'Help & setup',
 }
@@ -68,7 +66,39 @@ export type Config = {
 }
 export type ToggleKey = Exclude<keyof Config, 'sensitivity' | 'retention'>
 type Sensor = { state: string; message: string }
+export type ProtectionEntry = {
+  id: string
+  peer: string
+  direction: string
+  program: string
+  port: number
+  reason: string
+  since: number
+  until: number
+}
+export type Approval = { id: string; title: string; description: string; app: boolean }
+export type Desktop = {
+  strict: boolean
+  strictMode: string
+  trialUntil: number
+  approvals: Approval[]
+  starting: boolean
+  checked: number
+  tcp: number
+  udp: number
+  denied: number
+  inboundDenied: number
+  autoTotal: number
+  active: ProtectionEntry[]
+  remembered: ProtectionEntry[]
+  health: { live: boolean; issue: string; missed: number; buffers: number; dropReports: boolean }
+  message: string
+  messageAt: number
+  messageType: string
+  saveIssue: string
+}
 export type System = {
+  desktop: Desktop
   newDevices: number
   autopilot: boolean
   guardIssue: string
@@ -84,7 +114,6 @@ export type System = {
   whitelist: number
   activeAuto: number
   canChooseLog: boolean
-  demo: boolean
   passive: boolean
   replay: boolean
   host: string
@@ -161,7 +190,7 @@ export const titles: Record<keyof Config, string> = {
   refresh: 'Network list updates',
   downloads: 'Download checks',
   programs: 'Application names',
-  capture: 'Traffic capture',
+  capture: 'Monitoring',
   ai: 'AI detection',
   autoBlock: 'Auto-block',
   ids: 'IDS monitoring',
@@ -171,12 +200,6 @@ export const titles: Record<keyof Config, string> = {
   dns: 'Hostname inspection',
   sensitivity: 'Sensitivity',
   retention: 'Log retention',
-}
-
-if (location.hash.startsWith('#key=')) {
-  const privateLink = new URLSearchParams(location.hash.slice(1))
-  sessionStorage.setItem('ns-session', privateLink.get('key') || '')
-  history.replaceState(null, '', location.pathname + (privateLink.get('home') === '1' ? '#/devices' : ''))
 }
 
 export function route() {
@@ -191,8 +214,6 @@ export function go(page: Page, params?: Params) {
 
 async function request(path: string, body?: unknown, signal?: AbortSignal) {
   const headers: Record<string, string> = { 'X-NetScope': '1' }
-  const token = sessionStorage.getItem('ns-session')
-  if (token) headers.Authorization = 'Bearer ' + token
   const importing = typeof body === 'string'
   if (body !== undefined) headers['Content-Type'] = importing ? 'text/plain' : 'application/json'
   const resp = await fetch('/api/' + path, {

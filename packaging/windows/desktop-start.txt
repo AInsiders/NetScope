@@ -1,0 +1,84 @@
+NetScope Desktop 1.1.1  |  Windows x64
+Local build, unsigned
+
+Open NetScope from Start or your desktop. The portable NetScope.exe also
+opens this window directly. Use a standard Windows desktop session with
+Microsoft Edge WebView2 Runtime. No browser tab or terminal is needed.
+
+Start with the overview
+-----------------------
+The dashboard checks current Windows adapter totals and TCP connections.
+Select an application to inspect its activity. Select a traffic row to see
+the process, evidence and review choices. Monitoring alone checks the TCP
+table every two seconds, so very short connections can escape it.
+
+Use automatic protection
+------------------------
+Select Enable protection, review the description, then approve the Windows
+prompt for NetScope.exe if you trust this copy. The desktop window stays at
+normal privilege. Windows approval starts a separate temporary filtering
+and network event session. If you decline, TCP snapshots continue.
+
+Protection checks Windows TCP connect and accept events plus UDP flows
+when the event source is available. Repeated UDP datagrams on one flow are
+grouped for up to 30 seconds of inactivity. Windows can delay or miss events.
+Check Monitoring coverage to see the current sources and event loss.
+
+Only new TCP opens can be automatically blocked. A rule is limited to the
+application, public peer, direction and service port. A confirmed decision
+or two distinct matches on a fresh IP list in two minutes can start a rule.
+Each automatic rule lasts at most ten minutes. A single unfamiliar app, AI
+score, imported IDS alert, file or stale network list cannot start a rule.
+Local addresses, startup peers, system programs, common management and DNS
+ports, and unknown app identities are excluded. Existing sessions can stay
+open. No connection count by itself proves an attack.
+
+The local model learns normal patterns. Mark safe and Confirm threat adjust
+review rankings. List-based repeat threats can be remembered for up to
+24 hours while the list remains current. Undo releases an automatic block
+for the rest of this session. Remove confirmed choices in Decision lists.
+Automatic blocks and denied connections have separate counters. A Windows
+denial can come from NetScope or another Windows security policy.
+
+Restrict access only when needed
+--------------------------------
+In Protection choose installed applications or add approvals from the
+Traffic log. Approving an executable covers its path. Approving a connection
+covers its remote address, direction, transport and service across apps.
+Safe labels and approvals serve different purposes. Other Windows and
+NetScope threat blocks still apply.
+
+Only allow approved connections starts OFF. Choose Incoming only or Both
+directions. Test at the local keyboard. Unapproved access can be interrupted
+immediately, including remote sessions, DNS, Internet, VPNs and updates.
+Local loopback remains available. Confirm Keep on within 30 seconds or the
+restrictions are released. Turn off releases restrictions. Pause protection
+or close NetScope to end all NetScope rules. Approved-only mode never resumes
+automatically. No background protection remains after closing the app.
+
+Privacy and updates
+-------------------
+No packet payloads, external scans or router administration are needed.
+Traffic and log details stay in memory. The dashboard keeps roughly the
+latest 100,000 records. Exported CSV files are private and can contain IP
+addresses and application names. Keep them secure.
+
+Local settings, aggregate patterns, approvals, reviewed examples and
+remembered threats are encrypted for this Windows account in
+%LOCALAPPDATA%\NetScope\learning.v1.dpapi. Application approvals include
+the executable identity. No raw traffic log is stored in that profile.
+The WebView2 runtime uses a separate local application cache.
+
+When enabled, network updates download full HaGeZi IP and hostname lists
+from GitHub over HTTPS. No connection list is submitted. Matching uses the
+local copy. Network lists older than 72 hours are review-only. The file
+hash library and known-issue catalog are snapshots.
+
+Maintenance
+-----------
+Keep Windows Firewall, antivirus and operating system updates enabled.
+Use AI learning to reset the model, Decision lists to remove labels, and
+Protection to manage approvals and remembered threats. The app does not
+install drivers, services or startup tasks. Close NetScope before replacing
+it or uninstalling it from Windows Installed apps. Uninstall leaves user
+profiles intact.

@@ -588,7 +588,7 @@ main {
 .toolbar,
 .device-button,
 .live-tag,
-.demo-tag {
+.mode-tag {
   display: flex;
   align-items: center;
 }
@@ -662,7 +662,7 @@ main {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.demo-tag {
+.mode-tag {
   padding: 1px 6px;
   line-height: 16px;
   font-size: 10.5px;
@@ -2573,7 +2573,7 @@ dialog::backdrop,
   .host {
     display: none;
   }
-  .device-button:not(:has(.demo-tag)) .host {
+  .device-button:not(:has(.mode-tag)) .host {
     display: inline-block;
     max-width: 85px;
   }
@@ -2789,7 +2789,7 @@ dialog::backdrop,
     font-size: 12px;
     gap: 6px;
   }
-  .demo-tag {
+  .mode-tag {
     font-size: 10px;
     line-height: 15px;
   }

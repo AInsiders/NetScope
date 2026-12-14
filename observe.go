@@ -110,9 +110,21 @@ func (a *App) observe(ctx context.Context, why string) error {
 			}
 		}
 		events, next := socketEvents(s, seen, now)
+		if d := a.desktop; d != nil {
+			filtered := events[:0]
+			for _, e := range events {
+				if d.capture.accept(e, false) {
+					filtered = append(filtered, e)
+				}
+			}
+			events = filtered
+		}
 		attributeSockets(events, a.settings().Programs, processBaseName)
 		if err = a.ingest(events, a.opt.Firewall && previous != nil); err != nil {
 			return err
+		}
+		if d := a.desktop; d != nil && len(events) > 0 {
+			d.onConnections(events, previous == nil, now)
 		}
 		previous, seen = s.counts, next
 		select {

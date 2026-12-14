@@ -54,52 +54,54 @@ type Status struct {
 	Message string `json:"message"`
 }
 type System struct {
-	NewDevices       int      `json:"newDevices"`
-	Autopilot        bool     `json:"autopilot"`
-	GuardIssue       string   `json:"guardIssue"`
-	Protection       string   `json:"protection"`
-	StartupProtected int      `json:"startupProtected"`
-	Watch            Status   `json:"watch"`
-	Checked          uint64   `json:"checked"`
-	SkippedFiles     uint64   `json:"skippedFiles"`
-	FeedStatus       Status   `json:"feedStatus"`
-	FeedTime         int64    `json:"feedTime"`
-	FeedFresh        bool     `json:"feedFresh"`
-	Blacklist        int      `json:"blacklist"`
-	Whitelist        int      `json:"whitelist"`
-	ActiveAuto       int      `json:"activeAuto"`
-	CanChooseLog     bool     `json:"canChooseLog"`
-	Passive          bool     `json:"passive"`
-	Demo             bool     `json:"demo"`
-	Replay           bool     `json:"replay"`
-	Host             string   `json:"host"`
-	OS               string   `json:"os"`
-	IPs              []string `json:"ips"`
-	Interface        string   `json:"iface"`
-	Start            int64    `json:"start"`
-	Config           Settings `json:"config"`
-	Capture          Status   `json:"capture"`
-	IDS              Status   `json:"ids"`
-	IDSInput         string   `json:"idsInput"`
-	Firewall         bool     `json:"firewall"`
-	FirewallName     string   `json:"firewallName"`
-	Protected        []string `json:"protected"`
-	StorageError     string   `json:"storageError"`
-	LastRuleError    string   `json:"lastRuleError"`
-	Home             *Place   `json:"home"`
-	Geo              bool     `json:"geo"`
-	Peers            int      `json:"peers"`
-	Services         int      `json:"services"`
-	Samples          int64    `json:"samples"`
-	Reviews          int64    `json:"reviews"`
-	Blocked          int      `json:"blocked"`
-	Trusted          int      `json:"trusted"`
-	Indicators       int      `json:"indicators"`
-	Dropped          uint64   `json:"dropped"`
-	Invalid          uint64   `json:"invalid"`
+	Desktop          *desktopState `json:"desktop,omitempty"`
+	NewDevices       int           `json:"newDevices"`
+	Autopilot        bool          `json:"autopilot"`
+	GuardIssue       string        `json:"guardIssue"`
+	Protection       string        `json:"protection"`
+	StartupProtected int           `json:"startupProtected"`
+	Watch            Status        `json:"watch"`
+	Checked          uint64        `json:"checked"`
+	SkippedFiles     uint64        `json:"skippedFiles"`
+	FeedStatus       Status        `json:"feedStatus"`
+	FeedTime         int64         `json:"feedTime"`
+	FeedFresh        bool          `json:"feedFresh"`
+	Blacklist        int           `json:"blacklist"`
+	Whitelist        int           `json:"whitelist"`
+	ActiveAuto       int           `json:"activeAuto"`
+	CanChooseLog     bool          `json:"canChooseLog"`
+	Passive          bool          `json:"passive"`
+	Demo             bool          `json:"demo"`
+	Replay           bool          `json:"replay"`
+	Host             string        `json:"host"`
+	OS               string        `json:"os"`
+	IPs              []string      `json:"ips"`
+	Interface        string        `json:"iface"`
+	Start            int64         `json:"start"`
+	Config           Settings      `json:"config"`
+	Capture          Status        `json:"capture"`
+	IDS              Status        `json:"ids"`
+	IDSInput         string        `json:"idsInput"`
+	Firewall         bool          `json:"firewall"`
+	FirewallName     string        `json:"firewallName"`
+	Protected        []string      `json:"protected"`
+	StorageError     string        `json:"storageError"`
+	LastRuleError    string        `json:"lastRuleError"`
+	Home             *Place        `json:"home"`
+	Geo              bool          `json:"geo"`
+	Peers            int           `json:"peers"`
+	Services         int           `json:"services"`
+	Samples          int64         `json:"samples"`
+	Reviews          int64         `json:"reviews"`
+	Blocked          int           `json:"blocked"`
+	Trusted          int           `json:"trusted"`
+	Indicators       int           `json:"indicators"`
+	Dropped          uint64        `json:"dropped"`
+	Invalid          uint64        `json:"invalid"`
 }
 
 type App struct {
+	desktop               *desktopShield
 	lan                   homeState
 	family                familyControl
 	library               *threatdb.Library
@@ -368,6 +370,10 @@ func (a *App) system() System {
 		}
 	}
 	s.ActiveAuto = len(a.temporary)
+	if s.Desktop != nil {
+		s.ActiveAuto = len(s.Desktop.Active)
+		s.Blocked = s.ActiveAuto
+	}
 	n := a.network.Load()
 	s.FeedTime = n.Updated.UnixMilli()
 	s.FeedFresh = n.Fresh(time.Now())
@@ -423,7 +429,17 @@ func (a *App) updateSettings(patch []byte) error {
 	if (s.Downloads || s.Refresh) && !a.opt.Live {
 		return errors.New("local file and update services require a live session")
 	}
-	if s.Refresh && !a.opt.Autopilot {
+	if a.desktop != nil {
+		for _, k := range []string{"autoBlock", "downloads", "retention", "phishing", "dns"} {
+			if _, ok := raw[k]; ok {
+				return errors.New("setting is unavailable in this desktop session")
+			}
+		}
+		if (!s.Capture || !s.Programs) && (a.desktop.session != nil || a.desktop.state.Starting) {
+			return errors.New("turn off protection before pausing monitoring or application identification")
+		}
+	}
+	if s.Refresh && !a.opt.Autopilot && a.desktop == nil {
 		return errors.New("online list updates require Protection mode")
 	}
 	if s.AutoBlock && sys.Protection == "" {
@@ -441,9 +457,11 @@ func (a *App) updateSettings(patch []byte) error {
 	a.model.learnChoices(old, s, time.Now())
 	if s.Capture != old.Capture {
 		if !s.Capture {
-			a.sys.Capture = Status{"paused", "Capture is off."}
+			a.sys.Capture = Status{"paused", "Monitoring is paused."}
 		} else if sys.Demo {
 			a.sys.Capture = Status{"running", "Simulated inbound and outbound traffic."}
+		} else if sys.Passive {
+			a.sys.Capture = Status{"starting", "Opening Windows network statistics…"}
 		} else {
 			a.sys.Capture = Status{"starting", "Opening packet capture…"}
 		}
@@ -476,6 +494,16 @@ func (a *App) updateSettings(patch []byte) error {
 	}
 	if err := a.persistModel(); err != nil {
 		return err
+	}
+	if d := a.desktop; d != nil {
+		if _, ok := raw["refresh"]; ok {
+			d.feedChoice = true
+		}
+		clear(d.first)
+		d.reconcile(time.Now().UnixMilli())
+		d.dirty = true
+		d.save()
+		d.publish()
 	}
 	a.audit("Updated settings · " + string(patch))
 	if s.Retention < old.Retention {
@@ -602,10 +630,13 @@ func (a *App) ingest(events []Event, actionable bool) error {
 				e.Detail = "A managed rule applies to this peer. The monitor can see packets before filtering."
 			}
 		}
+		if a.desktop != nil && packet {
+			a.desktop.groupAlert(e)
+		}
 		if s.AI {
 			a.model.Policy.recommend(e)
 		}
-		if actionable && s.AutoBlock && rule == "" && d.Choice != "safe" && e.Match != "test" && a.localEndpoint(*e) {
+		if a.desktop == nil && actionable && s.AutoBlock && rule == "" && d.Choice != "safe" && e.Match != "test" && a.localEndpoint(*e) {
 			if sig.key == "" && originalCritical {
 				sig = blockSignal{"ids " + e.Origin + " " + e.Signature, "Repeated critical " + e.Origin + " alerts", false}
 			}

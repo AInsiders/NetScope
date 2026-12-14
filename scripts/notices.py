@@ -49,6 +49,8 @@ for platform in ["windows", "linux"]:
     listing = go(
         "list",
         "-deps",
+        "-tags=desktop,production",
+        "-buildvcs=false",
         "-f",
         "{{if .Module}}{{.Module.Path}}|{{.Module.Version}}|{{.Module.Dir}}{{end}}",
         ".",
@@ -84,6 +86,6 @@ add(
 )
 for notice in sorted((root / "threatdb" / "licenses").glob("*.txt")):
     add(notice.name, notice.read_text(encoding="utf-8"))
-text = "NetScope 1.1.0\nThird-party notices\n\n" + "\n\n".join(records) + "\n"
+text = "NetScope Desktop 1.1.1\nThird-party notices\n\n" + "\n\n".join(records) + "\n"
 (root / "THIRD_PARTY_NOTICES.txt").write_text(text, encoding="utf-8")
 print("Collected", len(records), "notices and attributions")

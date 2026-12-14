@@ -430,5 +430,8 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 	for _, ip := range undo {
 		a.releaseAuto(ip, "Decision changed")
 	}
+	if a.desktop != nil {
+		a.desktop.decisionChanged(d, e)
+	}
 	return nil
 }

@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Fingerprint,
-  FlaskConical,
   Globe2,
   ListChecks,
   Monitor,
@@ -18,18 +17,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
-import {
-  api,
-  count,
-  dateTime,
-  go,
-  message,
-  useApp,
-  useData,
-  type Flow,
-  type Params,
-  type Report,
-} from './data'
+import { api, count, dateTime, go, message, useApp, useData, type Params, type Report } from './data'
 import { Badge, Empty, ErrorBox, IconButton, Modal, Spinner, Toggle } from './ui'
 import { InfoCard } from './visuals'
 
@@ -50,7 +38,7 @@ const tabs = [
 const listName = (choice: string) => (choice === 'threat' ? 'Blacklist' : 'Whitelist')
 
 function AddEntry({ close, mode }: { close: () => void; mode: string }) {
-  const { system: s, notify, refresh } = useApp()
+  const { notify, refresh } = useApp()
   const [choice, choose] = useState(mode || 'threat')
   const [target, type] = useState('')
   const [reason, why] = useState('')
@@ -133,70 +121,14 @@ function AddEntry({ close, mode }: { close: () => void; mode: string }) {
           <ListChecks size={17} />
           <span>
             {choice === 'safe'
-              ? 'A matching decision prevents automatic blocks. Manual firewall rules stay in place.'
+              ? 'A safe decision prevents NetScope automatic blocks. Approved-only mode has its own access list.'
               : 'Future matches are flagged. Eligible new TCP connections can be blocked temporarily when auto-block is on. Local files are never deleted.'}{' '}
-            Browser threat blocking also uses domain entries and covers subdomains. Family restrictions stay
-            separate. Adding a manual entry does not train the model.
+            Manual entries do not train the review model.
           </span>
         </div>
-        {s.demo && (
-          <p className="small muted">Demo session · Use sample data only. No system changes are made.</p>
-        )}
         {error && <ErrorBox>{error}</ErrorBox>}
       </div>
     </Modal>
-  )
-}
-
-export function ProtectionDrill() {
-  const { system: s, refresh, inspect, notify } = useApp()
-  const [events, set] = useState<Flow[]>()
-  const [waiting, wait] = useState(false)
-  if (!s.demo) return null
-  const run = async () => {
-    wait(true)
-    try {
-      const detected = await api<Flow[]>('drill', {})
-      set(detected)
-      refresh()
-    } catch (e) {
-      notify(message(e), true)
-    } finally {
-      wait(false)
-    }
-  }
-  return (
-    <section className="panel drill">
-      <div className="drill-icon">
-        <FlaskConical size={19} />
-      </div>
-      <div className="drill-copy">
-        <h3>{events ? 'Simulation recorded' : 'Try a protection drill'}</h3>
-        <p>
-          {events
-            ? events[0].list === 'safe'
-              ? 'Your whitelist excluded this connection from automatic blocking.'
-              : s.config.autoBlock
-                ? 'Two critical test alerts were logged. Review one to teach NetScope, then check the simulated rule in Firewall.'
-                : 'Auto-block is paused. The test alerts are available to review.'
-            : 'Generate two test alerts and a harmless DNS lookup. All firewall actions stay inside the demo.'}
-        </p>
-        {events && (
-          <div className="inline">
-            <button className="text-btn" onClick={() => inspect(events[0])}>
-              Review test alert <ArrowRight size={13} />
-            </button>
-            <button className="text-btn" onClick={() => go('firewall')}>
-              View firewall <ArrowRight size={13} />
-            </button>
-          </div>
-        )}
-      </div>
-      <button className="button" disabled={waiting} onClick={run}>
-        {waiting ? <Spinner /> : <FlaskConical size={15} />}
-        {events ? 'Run again' : 'Run simulation'}
-      </button>
-    </section>
   )
 }
 
@@ -228,7 +160,7 @@ export function DecisionPage({ initial }: { initial: Params }) {
     let effect = remove
       ? 'The exact decision will stop applying.'
       : to === 'safe'
-        ? 'Matching automatic blocks will be released. Manual firewall rules remain in effect.'
+        ? 'Matching automatic blocks will be released. Approved-only rules stay in effect.'
         : 'Future matches can trigger temporary blocks when auto-block is on.'
     if (d.trained)
       effect += remove
@@ -416,16 +348,11 @@ export function DecisionPage({ initial }: { initial: Params }) {
           </button>
         </div>
       </section>
-      <ProtectionDrill />
       <div className="callout">
         <ShieldCheck size={17} />
         <span>
-          Whitelist decisions take priority. Automatic protection limits qualifying new TCP connections for 10
-          minutes. Paired browsers also use domain decisions when Threat site blocking is on. Files remain
-          untouched.{' '}
-          {s.demo || s.replay
-            ? 'Decisions in this session are temporary.'
-            : 'Your decisions are stored on this device.'}
+          Safe decisions take priority over automatic threat blocks. Only entries under Protection grant
+          access in approved-only mode. Your decisions stay on this PC.
         </span>
       </div>
       {adding && (

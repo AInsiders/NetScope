@@ -311,6 +311,9 @@ func makeFilter(q url.Values, now int64) (f filter, err error) {
 		 transport LIKE ? ESCAPE '!' OR city LIKE ? ESCAPE '!' OR origin LIKE ? ESCAPE '!' OR
 		 program LIKE ? ESCAPE '!' OR sha256 LIKE ? ESCAPE '!' OR matched LIKE ? ESCAPE '!' OR evidence LIKE ? ESCAPE '!' OR sport=? OR dport=? OR pid=?`, lit, lit, lit, lit, lit, lit, lit, lit, lit, lit, lit, lit, lit, v, v, v)
 	}
+	if q.Get("unidentified") == "1" {
+		f.add("program='' AND iface IN ('TCP table','Windows events','Windows firewall')")
+	}
 	if app := strings.TrimSpace(q.Get("program")); app != "" {
 		f.add("program=? COLLATE NOCASE", app)
 	}

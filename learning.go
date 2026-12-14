@@ -264,6 +264,9 @@ func (a *App) forget(key string) error {
 func (a *App) resetLearning() error {
 	a.ops.Lock()
 	defer a.ops.Unlock()
+	if a.desktop != nil {
+		defer func() { a.desktop.dirty = true; a.desktop.save(); a.desktop.publish() }()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	tx, err := a.db.Begin()
@@ -288,7 +291,9 @@ func (a *App) resetLearning() error {
 		d.Trained = false
 		a.decisions[k] = d
 	}
+	salt := a.model.privateSalt
 	a.model = newModel()
+	a.model.privateSalt = salt
 	a.labels = map[string]Label{}
 	return nil
 }

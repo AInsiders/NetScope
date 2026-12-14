@@ -14,14 +14,12 @@ import {
   CircleAlert,
   CircleHelp,
   Clock3,
-  Globe2,
+  AppWindow,
   Inbox,
   LayoutDashboard,
   Menu,
   Monitor,
   RadioTower,
-  Router,
-  UsersRound,
   Settings2,
   ShieldAlert,
   SlidersHorizontal,
@@ -48,17 +46,15 @@ import {
   type Page,
 } from './data'
 import { Badge, Control, Empty, ErrorBox, IconButton, Info, Modal, Select, Spinner } from './ui'
-import { MapPage, Summary, TrafficChart, WorldMap } from './visuals'
+import { Summary, TrafficChart, TopPeers } from './visuals'
 import { FlowDrawer, Traffic } from './records'
-import { EnginePage, FirewallPage, IDSPage, SettingsPage, HelpPage } from './pages'
+import { EnginePage, IDSPage, SettingsPage, HelpPage } from './pages'
 import { LibraryPage } from './library'
 import { DecisionPage } from './decisions'
-import { FamilyPage } from './family'
-import { HomePage } from './home'
+import { ProtectionPage, Issues, ProtectionBar, AppsPage } from './protection'
 import './style.css'
 import './intel.css'
-import './family.css'
-import './home.css'
+import './desktop.css'
 
 const nav: [string, [Page, LucideIcon][]][] = [
   [
@@ -67,19 +63,17 @@ const nav: [string, [Page, LucideIcon][]][] = [
       ['overview', LayoutDashboard],
       ['traffic', ArrowDownUp],
       ['alerts', ShieldAlert],
-      ['map', Globe2],
-      ['devices', Router],
+      ['apps', AppWindow],
     ],
   ],
   [
-    'Protection',
+    'Security',
     [
-      ['library', Database],
-      ['lists', ListChecks],
-      ['ids', RadioTower],
       ['firewall', BrickWall],
       ['ai', BrainCircuit],
-      ['family', UsersRound],
+      ['lists', ListChecks],
+      ['library', Database],
+      ['ids', RadioTower],
     ],
   ],
 ]
@@ -106,11 +100,6 @@ function Sidebar({ close, mobile }: { close: () => void; mobile: boolean }) {
       {key === 'overview' ? 'Overview' : pages[key]}
       {key === 'alerts' && overview.pending > 0 && (
         <span className="nav-counter">{overview.pending > 99 ? '99+' : overview.pending}</span>
-      )}
-      {key === 'devices' && s.newDevices > 0 && (
-        <span className="nav-counter lan-count" title="Unrecognized devices">
-          {s.newDevices > 99 ? '99+' : s.newDevices}
-        </span>
       )}
       {key === 'ids' && s.ids.state === 'error' && <CircleAlert size={14} className="warn-icon" />}
     </a>
@@ -178,26 +167,22 @@ function Notifications() {
     <div ref={wrap} className="notifications">
       <IconButton className="bell" label="Notifications" aria-expanded={open} onClick={() => show(!open)}>
         <Bell size={19} />
-        {(o.pending > 0 || s.newDevices > 0) && <span />}
+        {(o.pending > 0 || s.desktop.active.length > 0) && <span />}
       </IconButton>
       {open && (
         <div className="popover">
-          {s.newDevices > 0 && (
+          {s.desktop.active.length > 0 && (
             <button
-              className="notification device-notification"
+              className="notification"
               onClick={() => {
                 show(false)
-                go('devices')
+                go('firewall')
               }}
             >
-              <Router size={18} />
+              <ShieldAlert size={18} />
               <div>
-                <strong>
-                  {s.newDevices === 1
-                    ? '1 device needs review'
-                    : count(s.newDevices) + ' devices need review'}
-                </strong>
-                <span>Check your home network</span>
+                <strong>Automatic blocks</strong>
+                <span>{s.desktop.active.length} active · View details or undo</span>
               </div>
               <ChevronRight size={15} />
             </button>
@@ -263,33 +248,19 @@ function Header({
         <h1>{pages[page]}</h1>
         <span className={'live-tag ' + sensor} title={s.capture.message}>
           <i />
-          {sensor === 'running'
-            ? s.demo
-              ? 'Simulated'
-              : s.passive
-                ? 'Observing'
-                : 'Live'
-            : stateName[sensor] || 'Offline'}
+          {sensor === 'running' ? 'Live' : stateName[sensor] || 'Offline'}
         </span>
       </div>
       <div className="toolbar">
         <button className="device-button" aria-label="Device and data source" onClick={device}>
           <Monitor size={17} />
           <span className="host">{s.host}</span>
-          <span className={'demo-tag' + (s.config.autoBlock && !s.demo ? ' protecting' : '')}>
-            {s.demo
-              ? 'Demo'
-              : s.replay
-                ? 'Replay'
-                : s.config.autoBlock
-                  ? 'Protection on'
-                  : s.firewall
-                    ? 'Manual'
-                    : 'Read only'}
+          <span className={'mode-tag' + (s.config.autoBlock ? ' protecting' : '')}>
+            {s.desktop.strict ? 'Restricted' : s.config.autoBlock ? 'Protection on' : 'Monitoring'}
           </span>
           <ChevronDown size={14} />
         </button>
-        {['overview', 'map'].includes(page) && (
+        {['overview', 'apps'].includes(page) && (
           <Select
             value={span}
             icon={<Clock3 size={16} />}
@@ -339,19 +310,15 @@ function DeviceModal({ close }: { close: () => void }) {
     >
       <div className="vertical">
         <div className="callout">
-          {s.demo
-            ? 'Demo mode uses generated records. All firewall and router actions are simulated. Open NetScope Monitor for read-only observation on this computer.'
-            : s.passive
-              ? 'Adapter totals and TCP snapshots are available. Short sessions may be missed. Per-connection sizes and hostnames require packet capture.'
-              : s.replay
-                ? 'Offline replay reads a capture file. Firewall actions and live capture are disabled.'
-                : 'Live mode reads this device’s network interfaces. Logs and learning history stay on this device.'}
+          {s.desktop.health.live
+            ? 'Windows is reporting TCP connection and UDP flow events. Adapter counters provide traffic totals.'
+            : 'NetScope is checking TCP snapshots. Enable protection for Windows connection events and UDP activity.'}
         </div>
         <div className="info-group">
           <Info label="Operating system">{s.os}</Info>
           <Info label="IP addresses">{s.ips.join(', ') || 'No assigned IP'}</Info>
           <Info label="Interface">{s.iface}</Info>
-          <Info label="Capture">
+          <Info label="Monitoring">
             <Badge value={s.capture.state}>{stateName[s.capture.state]}</Badge>
           </Info>
           <Info label="IDS">{s.idsInput || 'Import only'}</Info>
@@ -360,30 +327,13 @@ function DeviceModal({ close }: { close: () => void }) {
           <Info label="Threat database">
             {s.config.intel ? 'Checking observed activity' : 'Matching paused'}
           </Info>
-          {s.firewall && !s.demo && (
-            <Info label="Protected addresses">{s.protected.join(', ') || 'No additional ranges'}</Info>
-          )}
-          <Info label="GeoIP">
-            {s.demo ? 'Sample locations' : s.geo ? 'Local database' : 'Not configured'}
-          </Info>
-          <Info label="Map origin">{s.home?.city || 'Not configured'}</Info>
+          <Info label="Windows events">{s.desktop.health.live ? 'Connected' : 'Unavailable'}</Info>
+          <Info label="Protected startup peers">{count(s.startupProtected)}</Info>
+          <Info label="Blocked attempts">{count(s.desktop.denied)} reported by Windows</Info>
         </div>
-        {!s.firewall && !s.protection && (
-          <p className="note">
-            Firewall changes are disabled. Real blocking requires starting a separate session with{' '}
-            <code>--autopilot</code> for temporary blocks. Keep monitoring read-only if losing a connection
-            would be disruptive.
-          </p>
-        )}
-        {!s.idsInput && (
-          <p className="note">
-            Use Import log on the Snort IDS page, or start the monitor with <code>--ids-log</code> to watch
-            new alerts.
-          </p>
-        )}
         <p className="note">
-          To enable the map locally, use <code>--geo-db</code> with a GeoIP City database and{' '}
-          <code>--location</code> with your approximate latitude and longitude.
+          The traffic log stays in memory. Learning, approvals and decisions are encrypted for your Windows
+          account.
         </p>
       </div>
     </Modal>
@@ -439,7 +389,7 @@ function Screen({ initial }: { initial: Record<string, string> }) {
           <Summary />
           <div className="visual-grid">
             <TrafficChart />
-            <WorldMap />
+            <TopPeers />
           </div>
           <Traffic compact />
         </div>
@@ -448,8 +398,8 @@ function Screen({ initial }: { initial: Record<string, string> }) {
       return <Traffic initial={initial} />
     case 'alerts':
       return <Traffic scope="alerts" initial={initial} />
-    case 'map':
-      return <MapPage />
+    case 'apps':
+      return <AppsPage />
     case 'library':
       return <LibraryPage initial={initial} />
     case 'lists':
@@ -457,13 +407,9 @@ function Screen({ initial }: { initial: Record<string, string> }) {
     case 'ids':
       return <IDSPage />
     case 'firewall':
-      return <FirewallPage />
+      return <ProtectionPage />
     case 'ai':
       return <EnginePage />
-    case 'devices':
-      return <HomePage />
-    case 'family':
-      return <FamilyPage />
     case 'settings':
       return <SettingsPage />
     case 'help':
@@ -472,8 +418,7 @@ function Screen({ initial }: { initial: Record<string, string> }) {
 }
 function App() {
   const [{ page, filters }, navigate] = useState(route)
-  const [span, setSpan] = useState('3600')
-  const gotDefault = useRef(false)
+  const [span, setSpan] = useState('300')
   const [revision, setRevision] = useState(0)
   const [menu, setMenu] = useState(false)
   const [drawer, inspect] = useState<Flow>()
@@ -483,13 +428,7 @@ function App() {
   const [toast, post] = useState<{ text: string; error: boolean }>()
   const refresh = () => setRevision((v) => v + 1)
   const notify = (text: string, error = false) => post({ text, error })
-  const { value: o, error } = useData<Overview>('overview?window=' + span, revision, 3000)
-  useEffect(() => {
-    if (o && !gotDefault.current) {
-      gotDefault.current = true
-      if (!o.system.demo) setSpan('300')
-    }
-  }, [o])
+  const { value: o, error } = useData<Overview>('overview?window=' + span, revision, 1700)
   useEffect(() => {
     const nav = () => {
       navigate(route())
@@ -540,44 +479,47 @@ function App() {
       try {
         await api('settings', patch)
         refresh()
-        notify('Settings updated' + (s.demo ? ' · Demo mode' : ''))
+        notify('Settings updated')
       } finally {
         wait(false)
       }
     }
-    if ((patch.autoBlock && !s.protection) || (patch.ids && !s.idsInput)) {
-      showDevice(true)
+    if (patch.ids && !s.idsInput) {
+      go('ids')
       return
     }
-    if (patch.autoBlock && !s.demo) {
+    if (patch.autoBlock !== undefined) {
+      const enabling = patch.autoBlock
+      const action = async () => {
+        wait(true)
+        try {
+          await api('desktop', { action: enabling ? 'enable' : 'pause', confirm: true })
+          refresh()
+          notify(enabling ? 'Windows protection enabled' : 'Restrictions and automatic rules released')
+        } finally {
+          wait(false)
+          refresh()
+        }
+      }
+      if (!enabling) {
+        action().catch((e) => notify(message(e), true))
+        return
+      }
       confirm({
-        title: 'Enable automatic blocking?',
-        text:
-          'Qualifying matches will restrict new TCP connections to a specific peer and service for ten minutes. Shared services may be affected. Active peers at startup are protected. Additional exclusions include ' +
-          (s.protected.join(', ') || 'no additional management addresses') +
-          '.',
-        button: 'Enable auto-block',
-        danger: true,
-        action: apply,
+        title: 'Enable protection on this PC?',
+        text: 'Approve the Windows prompt for network events and ten-minute automatic blocks. Eligible confirmed threats and repeated matches on a current IP list can interrupt new TCP connections. The app will check for updated lists over HTTPS unless you turn updates off in Settings. Approved-only mode stays off.',
+        button: 'Continue to Windows',
+        action,
       })
-    } else if (patch.retention && patch.retention < s.config.retention) {
-      confirm({
-        title: 'Shorten log retention?',
-        text:
-          'Records and audit entries older than ' +
-          patch.retention +
-          ' days will be removed immediately. This cannot be undone.',
-        button: 'Change retention',
-        danger: true,
-        action: apply,
-      })
-    } else apply().catch((e) => notify(message(e), true))
+      return
+    }
+    apply().catch((e) => notify(message(e), true))
   }
   let problem: ReactNode = null
-  if (error) problem = 'Dashboard disconnected. ' + error
+  if (error) problem = 'Could not refresh. ' + error
   else if (s.storageError || s.lastRuleError) problem = s.storageError || s.lastRuleError
   else if (s.guardIssue) problem = s.guardIssue
-  else if (s.config.downloads && s.watch.state === 'error') problem = s.watch.message
+  else if (s.desktop.saveIssue) problem = s.desktop.saveIssue
   else if (['error', 'partial'].includes(s.capture.state)) problem = s.capture.message
   else if (s.ids.state === 'error') problem = s.ids.message
   return (
@@ -611,18 +553,8 @@ function App() {
               </ErrorBox>
             </div>
           )}
-          {s.passive && s.config.capture && ['traffic', 'overview'].includes(page) && (
-            <div className="callout system-warning">
-              <Monitor size={16} />
-              <span>
-                {s.capture.message} TCP direction is estimated. Per-connection sizes and hostnames require
-                packet capture.
-              </span>
-            </div>
-          )}
-          {s.replay && page === 'overview' && (
-            <div className="callout system-warning">{s.capture.message}</div>
-          )}
+          <Issues />
+          {page === 'overview' && <ProtectionBar />}
           <Screen key={page + JSON.stringify(filters)} initial={filters} />
         </div>
       </main>

@@ -85,7 +85,7 @@ func (a *App) loadFeeds(s *System) {
 	s.FeedStatus = Status{"error", "The cached update failed validation. Using the preloaded network lists."}
 }
 func (a *App) refreshFeeds(ctx context.Context, client *http.Client, now time.Time) error {
-	if !a.opt.Autopilot || !a.opt.Live || !a.settings().Refresh {
+	if (!a.opt.Autopilot && a.desktop == nil) || !a.opt.Live || !a.settings().Refresh {
 		return errors.New("automatic updates are off")
 	}
 	current := a.network.Load()
@@ -149,7 +149,7 @@ func (a *App) refreshLoop(ctx context.Context) {
 	defer tick.Stop()
 	force := false
 	for {
-		if a.settings().Refresh && (force || time.Since(a.network.Load().Updated) >= feedInterval) && time.Since(tried) > 5*time.Minute {
+		if a.settings().Refresh && (force || time.Since(a.network.Load().Updated) >= feedInterval) && (tried.IsZero() || time.Since(tried) >= feedInterval || (force && time.Since(tried) > 5*time.Minute)) {
 			tried = time.Now()
 			a.mu.Lock()
 			a.sys.FeedStatus = Status{"updating", "Checking both network lists…"}
@@ -160,6 +160,7 @@ func (a *App) refreshLoop(ctx context.Context) {
 			}
 			status := Status{"ready", "Latest available network lists verified."}
 			if err != nil {
+				tried = time.Now().Add(-feedInterval + 30*time.Minute)
 				status = Status{"error", err.Error() + ". Keeping the previous lists."}
 				a.audit("Network list update failed · " + err.Error())
 			}

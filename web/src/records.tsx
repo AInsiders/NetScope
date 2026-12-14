@@ -1,11 +1,10 @@
+import { ApprovalButtons } from './protection'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
-  Ban,
   BookmarkPlus,
   Trash2,
   Check,
@@ -41,11 +40,9 @@ import {
   useApp,
   useData,
   windows,
-  type Actions,
   type Flow,
   type Params,
   type Records,
-  type Rule,
 } from './data'
 import {
   Badge,
@@ -64,7 +61,7 @@ import {
 
 const fields = [
   ['direction', 'Direction', ['inbound', 'outbound', 'local', 'unknown']],
-  ['verdict', 'Status', ['allowed', 'observed', 'flagged', 'blocked', 'matched']],
+  ['verdict', 'Status', ['observed', 'flagged', 'blocked']],
   [
     'protocol',
     'Protocol',
@@ -90,15 +87,11 @@ const fields = [
       'SCTP',
     ],
   ],
-  [
-    'origin',
-    'Detected by',
-    ['AI', 'Snort', 'Suricata', 'Capture', 'Socket', 'Firewall', 'Indicators', 'Downloads'],
-  ],
+  ['origin', 'Detected by', ['AI', 'Snort', 'Suricata', 'Socket', 'Firewall', 'Indicators']],
   ['matched', 'Database match', ['any', 'ip', 'domain', 'sha256', 'cve', 'test']],
   ['decision', 'List at detection', ['safe', 'threat']],
   ['severity', 'Severity', ['critical', 'high', 'medium', 'low']],
-  ['review', 'Review status', ['pending', 'safe', 'threat', 'reviewed']],
+  ['review', 'Review status', ['pending', 'safe', 'threat', 'reviewed', 'grouped']],
 ] as const
 const inputs = [
   ['q', 'Search term', 'IP, domain or keyword'],
@@ -110,20 +103,20 @@ const inputs = [
   ['ports', 'Port or range', '53, 443, 8000-8080'],
   ['min', 'Minimum bytes', '0'],
   ['max', 'Maximum bytes', 'Unlimited'],
-  ['country', 'Country code', 'US'],
-  ['iface', 'Interface', 'eth0'],
+  ['iface', 'Source', 'Windows events or TCP table'],
 ] as const
 const sorts = [
   ['', 'Newest first'],
   ['oldest', 'Oldest first'],
-  ['largest', 'Largest first'],
   ['risk', 'Highest risk'],
   ['priority', 'AI priority'],
 ]
 const nameOf = (k: string) =>
-  k === 'program'
-    ? 'Application'
-    : fields.find((f) => f[0] === k)?.[1] || inputs.find((f) => f[0] === k)?.[1] || capitalize(k)
+  k === 'unidentified'
+    ? 'Unidentified app'
+    : k === 'program'
+      ? 'Application'
+      : fields.find((f) => f[0] === k)?.[1] || inputs.find((f) => f[0] === k)?.[1] || capitalize(k)
 const activeKeys = (f: Params) =>
   Object.keys(f).filter((k) => !['sort', 'q'].includes(k) && !!f[k] && f[k] !== 'all')
 function Advanced({
@@ -319,9 +312,7 @@ function Advanced({
                           ? 'CVE'
                           : v === 'ip'
                             ? 'IP address'
-                            : v === 'matched'
-                              ? 'Rule match'
-                              : capitalize(v),
+                            : capitalize(v),
                 ]),
               ]}
               value={draft[k] === 'all' ? '' : draft[k] || ''}
@@ -335,10 +326,10 @@ function Advanced({
             <input
               type={k === 'min' || k === 'max' ? 'number' : 'text'}
               min="0"
-              maxLength={k === 'country' ? 2 : 180}
+              maxLength={180}
               placeholder={placeholder}
               value={draft[k] || ''}
-              onChange={(e) => update(k, k === 'country' ? e.target.value.toUpperCase() : e.target.value)}
+              onChange={(e) => update(k, e.target.value)}
             />
           </label>
         ))}
@@ -623,7 +614,7 @@ export function Traffic({
           ) : system.config.capture ? (
             'Try a wider time range or wait for new traffic.'
           ) : (
-            'Resume traffic capture to record new flows.'
+            'Resume monitoring to record new connections.'
           )}
         </Empty>
       ) : (
@@ -652,19 +643,7 @@ export function Traffic({
                     <th>Destination IP</th>
                     <th>Protocol</th>
                     <th>Port</th>
-                    <th>
-                      {system.passive ? (
-                        system.os === 'Windows' ? (
-                          'App / size'
-                        ) : (
-                          'Size'
-                        )
-                      ) : (
-                        <button onClick={() => sort('largest')}>
-                          Size{filters.sort === 'largest' && <ArrowDown />}
-                        </button>
-                      )}
-                    </th>
+                    <th>Application</th>
                     <th>Status</th>
                   </>
                 )}
@@ -749,7 +728,7 @@ export function Traffic({
                       <td className="num">
                         {e.packets || e.direction === 'local' ? (
                           bytes(e.bytes)
-                        ) : e.pid ? (
+                        ) : e.pid || e.program ? (
                           <span
                             className="process-name"
                             title={(e.program || 'Application unavailable') + ' · PID ' + e.pid}
@@ -825,125 +804,8 @@ export function Traffic({
   )
 }
 
-export function RuleEditor({
-  ip = '',
-  action = 'block',
-  onClose,
-  remove,
-}: {
-  ip?: string
-  action?: 'block' | 'trust'
-  onClose: () => void
-  remove?: Rule
-}) {
-  const { notify, refresh, system: s } = useApp()
-  const [entry, set] = useState(ip)
-  const [mode, choose] = useState(remove?.action || action)
-  const [reason, change] = useState('')
-  const [error, setError] = useState('')
-  const [saving, wait] = useState(false)
-  const block = mode === 'block'
-  const name = remove ? (block ? 'Unblock IP' : 'Remove exception') : block ? 'Block IP' : 'Trust IP'
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    wait(true)
-    try {
-      await api('rule', { ip: remove?.ip || entry.trim(), action: remove ? 'remove' : mode, reason })
-      refresh()
-      notify(
-        (s.demo ? 'Simulation · ' : '') +
-          (remove ? 'Rule removed' : block ? 'Address blocked' : 'Trust exception added'),
-      )
-      onClose()
-    } catch (e) {
-      setError(message(e))
-    } finally {
-      wait(false)
-    }
-  }
-  return (
-    <Modal
-      onClose={onClose}
-      title={name}
-      eyebrow={s.demo ? 'Simulated firewall' : 'Host firewall'}
-      footer={
-        <>
-          <button className="button" disabled={saving} onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            form="rule"
-            className={'button ' + (block && !remove ? 'danger' : 'primary')}
-            disabled={saving || (block && !s.firewall && !(remove?.source === 'Automatic' && s.protection))}
-          >
-            {saving ? <Spinner /> : block && !remove ? <Ban size={16} /> : <Check size={16} />}
-            {name}
-          </button>
-        </>
-      }
-    >
-      <form id="rule" className="vertical form-stack" onSubmit={submit}>
-        {!remove && (
-          <div className="segmented equal">
-            <button type="button" className={block ? 'chosen' : ''} onClick={() => choose('block')}>
-              <Ban size={15} />
-              Block
-            </button>
-            <button type="button" className={!block ? 'chosen' : ''} onClick={() => choose('trust')}>
-              <ShieldCheck size={16} />
-              Trust exception
-            </button>
-          </div>
-        )}
-        <label>
-          Remote IP address
-          <input
-            value={remove?.ip || entry}
-            required
-            readOnly={!!remove || !!ip}
-            placeholder="IPv4 or IPv6 address"
-            onChange={(e) => set(e.target.value)}
-          />
-        </label>
-        {!remove && (
-          <label>
-            Reason (optional)
-            <input
-              value={reason}
-              maxLength={240}
-              placeholder="Why are you adding this rule?"
-              onChange={(e) => change(e.target.value)}
-            />
-          </label>
-        )}
-        <p className="note">
-          {remove
-            ? block
-              ? remove.source === 'Automatic'
-                ? 'Release this automatic block. Its peer will be exempt for the next 10 minutes. Use the whitelist for a lasting exception.'
-                : 'Remove both inbound and outbound NetScope blocks for this address. Other firewall rules still apply.'
-              : 'Allow this address to be considered for automatic blocking again.'
-            : block
-              ? 'Block incoming and outgoing traffic for this IP across all ports. This can interrupt other services on the same address. The block stays until you remove it.'
-              : 'Exclude this address from automatic blocking. Existing alerts and external firewall rules still apply.'}
-        </p>
-        {block && s.demo && <div className="callout">Demo mode changes sample traffic only.</div>}
-        {block && !s.firewall && !(remove?.source === 'Automatic' && s.protection) && (
-          <ErrorBox>
-            Firewall control is off. Start NetScope with <code>--live --firewall</code> and administrator
-            privileges.
-          </ErrorBox>
-        )}
-        {error && <ErrorBox>{error}</ErrorBox>}
-      </form>
-    </Modal>
-  )
-}
 export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => void }) {
-  const { system: s, notify, revision, refresh } = useApp()
-  const { value: actions } = useData<Actions>('actions', revision)
-  const rule = actions?.rules.find((r) => r.ip === e.remote)
-  const [editor, edit] = useState<'block' | 'trust' | 'remove'>()
+  const { system: s, notify, refresh } = useApp()
   const [saving, wait] = useState(false)
   const [reviewed, setReviewed] = useState(e.review)
   type ReviewUpdate = { trained: boolean; reward: number; advice: string; priority: number; key: string }
@@ -969,7 +831,6 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
       wait(false)
     }
   }
-  const blocked = rule?.action === 'block'
   return (
     <Modal
       drawer
@@ -988,33 +849,16 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
             <Eye size={16} />
             {e.sha256 ? 'Related events' : 'Related traffic'}
           </button>
-          {e.direction === 'local' ? (
-            <button
-              className="button"
-              onClick={() => {
-                onClose()
-                go('library')
-              }}
-            >
-              Threat library
-            </button>
-          ) : rule ? (
-            <button className="button" onClick={() => edit('remove')}>
-              <ArrowLeft size={16} />
-              {blocked ? 'Unblock IP' : 'Untrust IP'}
-            </button>
-          ) : (
-            <>
-              <button className="button" onClick={() => edit('trust')}>
-                <ShieldCheck size={16} />
-                Trust IP
-              </button>
-              <button className="button destructive" onClick={() => edit('block')}>
-                <Ban size={15} />
-                Block IP
-              </button>
-            </>
-          )}
+          <button
+            className="button"
+            onClick={() => {
+              onClose()
+              go('firewall')
+            }}
+          >
+            <ShieldCheck size={16} />
+            Protection
+          </button>
         </>
       }
     >
@@ -1046,10 +890,15 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
             </div>
           </div>
         )}
-        {rule && (
-          <div className="callout">
-            {blocked ? 'A block rule exists for this peer.' : 'This peer has an auto-block exception.'}{' '}
-            {rule.reason}
+        {s.desktop.active.some(
+          (r) =>
+            r.peer === e.remote &&
+            r.direction === e.direction &&
+            r.port === e.port &&
+            r.program.toLowerCase() === e.program.toLowerCase(),
+        ) && (
+          <div className="callout warning">
+            New matching TCP connections are temporarily blocked. Use Protection to undo this rule.
           </div>
         )}
         <div className="info-group">
@@ -1072,16 +921,14 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
               <Info label="Destination">
                 <span className="address">{e.dst}</span> <Copy text={e.dst} />
               </Info>
-              <Info label="Remote location">
-                {e.country ? (
+              {e.country && (
+                <Info label="Remote location">
                   <span className="inline">
                     <Flag code={e.country} />
                     {[e.city, country(e.country)].filter(Boolean).join(', ')}
                   </span>
-                ) : (
-                  'Unavailable'
-                )}
-              </Info>
+                </Info>
+              )}
               {e.domain && <Info label="Hostname">{e.domain}</Info>}
               <Info label="Protocol">
                 {e.protocol} {e.transport !== e.protocol && '· ' + e.transport}
@@ -1094,9 +941,10 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                   {bytes(e.bytes)} · {count(e.packets)} {e.packets === 1 ? 'packet' : 'packets'}
                 </Info>
               )}
-              {e.pid > 0 && (
+              {(e.pid > 0 || e.program) && (
                 <Info label="Application">
-                  {e.program || 'Name unavailable'} · PID {e.pid}
+                  {e.program || 'Name unavailable'}
+                  {e.pid > 0 ? ' · PID ' + e.pid : ''}
                 </Info>
               )}
             </>
@@ -1105,6 +953,7 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
           {e.signature && <Info label="Signature">{e.signature}</Info>}
           <Info label="Risk score">{e.score} / 100</Info>
         </div>
+        <ApprovalButtons e={e} />
         <section className="feedback-card">
           <div className="spread">
             <h3>Analyst review</h3>
@@ -1150,7 +999,6 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                 {s.config.autoBlock && e.direction !== 'local'
                   ? ' Eligible future connections can be blocked for 10 minutes.'
                   : ''}
-                {s.demo || s.replay ? ' Changes stay in this session.' : ''}
               </p>
               <div className="review-options">
                 <button className="button safe-review" disabled={saving} onClick={() => review('safe')}>
@@ -1205,21 +1053,9 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
           </div>
         )}
         <p className="small muted">
-          {s.demo
-            ? 'Simulated flow. No real network changes will be made.'
-            : e.direction === 'local'
-              ? 'File verification is read-only. NetScope never runs, deletes or quarantines downloads.'
-              : 'Service names are inferred from ports. Observing a packet does not confirm it reached its destination.'}
+          Service names are estimated from ports. A Windows denial is recorded only when Windows reports it.
         </p>
       </div>
-      {editor && (
-        <RuleEditor
-          ip={e.remote}
-          action={editor === 'trust' ? 'trust' : 'block'}
-          remove={editor === 'remove' ? rule : undefined}
-          onClose={() => edit(undefined)}
-        />
-      )}
     </Modal>
   )
 }
