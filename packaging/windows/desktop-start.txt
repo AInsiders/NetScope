@@ -1,4 +1,4 @@
-NetScope Desktop 1.1.1  |  Windows x64
+NetScope Desktop 1.1.2  |  Windows x64
 Local build, unsigned
 
 Open NetScope from Start or your desktop. The portable NetScope.exe also
@@ -9,8 +9,10 @@ Start with the overview
 -----------------------
 The dashboard checks current Windows adapter totals and TCP connections.
 Select an application to inspect its activity. Select a traffic row to see
-the process, evidence and review choices. Monitoring alone checks the TCP
-table every two seconds, so very short connections can escape it.
+the process, evidence, current protection status and review choices.
+Open Protection for the incoming TCP count and Windows denial reports.
+Monitoring alone checks the TCP table every two seconds. This can miss
+very short connections.
 
 Use automatic protection
 ------------------------
@@ -23,6 +25,8 @@ Protection checks Windows TCP connect and accept events plus UDP flows
 when the event source is available. Repeated UDP datagrams on one flow are
 grouped for up to 30 seconds of inactivity. Windows can delay or miss events.
 Check Monitoring coverage to see the current sources and event loss.
+NetScope still checks likely UDP replies against threat lists and your
+decisions. It keeps temporary reply ports out of the normal service list.
 
 Only new TCP opens can be automatically blocked. A rule is limited to the
 application, public peer, direction and service port. A confirmed decision
@@ -35,8 +39,10 @@ open. No connection count by itself proves an attack.
 
 The local model learns normal patterns. Mark safe and Confirm threat adjust
 review rankings. List-based repeat threats can be remembered for up to
-24 hours while the list remains current. Undo releases an automatic block
-for the rest of this session. Remove confirmed choices in Decision lists.
+24 hours. When a newer list was used last session, learned matches wait
+for revalidation. Stale or superseded lists cannot start automatic rules.
+Undo releases an automatic block for the rest of this session.
+Remove confirmed choices in Decision lists.
 Automatic blocks and denied connections have separate counters. A Windows
 denial can come from NetScope or another Windows security policy.
 
@@ -47,6 +53,13 @@ Traffic log. Approving an executable covers its path. Approving a connection
 covers its remote address, direction, transport and service across apps.
 Safe labels and approvals serve different purposes. Other Windows and
 NetScope threat blocks still apply.
+
+Use Preview impact to compare current TCP connections with approvals.
+Select an app group to inspect traffic. A match needs the exact app path
+or the approved endpoint, direction, transport and port. Unverified means
+the process could not be checked against an approved path. The preview
+changes no rules. It estimates direction and excludes UDP, future activity
+and other Windows policies.
 
 Only allow approved connections starts OFF. Choose Incoming only or Both
 directions. Test at the local keyboard. Unapproved access can be interrupted

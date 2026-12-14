@@ -1,4 +1,4 @@
-# NetScope Desktop 1.1.1
+# NetScope Desktop 1.1.2
 
 This source archive builds the local Windows x64 edition. See [Getting started](packaging/windows/desktop-start.txt) for controls, limits and local profile storage.
 
@@ -6,7 +6,7 @@ The Windows entry point is `desktop_windows.go`. It serves the bundled interface
 
 ## Build
 
-Use a fresh extraction on Windows. Tools used for the verified build were Go 1.26.12, Node.js 22.23.1, npm 10.9.8, Python 3.11, go-winres v0.3.3 and WiX Toolset 3.14.1. The normal desktop runtime needs WebView2. WiX is optional for the portable application. The initial build downloads pinned Go and npm dependencies if they are missing from cache.
+Use a fresh extraction on Windows with PowerShell 7. Tools used for the verified build were Go 1.26.12, Node.js 22.23.1, npm 10.9.8, Python 3.11, go-winres v0.3.3 and WiX Toolset 3.14.1. The normal desktop runtime needs WebView2. WiX is optional for the portable application. The initial build downloads pinned Go and npm dependencies if they are missing from cache.
 
 ```powershell
 .\scripts\desktop-windows.ps1 -Winres 'C:\tools\go-winres.exe' -WixDirectory 'C:\tools\wix'
@@ -22,4 +22,4 @@ Review the desktop tests before shipping changes. Use an isolated Windows test m
 
 ## Source provenance
 
-This is a Windows desktop derivative of the private NetScope 1.1.0-source.1 package, with new local revisions. It is separate from the original release, Git history, and signed or published artifacts. Third-party notices and bundled data attribution are included.
+This is a Windows desktop derivative of the private NetScope 1.1.0-source.1 package, with new local revisions. The original Git history is unavailable. This local Windows build is unsigned and has not been published. Third-party notices and bundled data attribution are included.

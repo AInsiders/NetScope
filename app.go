@@ -376,7 +376,7 @@ func (a *App) system() System {
 	}
 	n := a.network.Load()
 	s.FeedTime = n.Updated.UnixMilli()
-	s.FeedFresh = n.Fresh(time.Now())
+	s.FeedFresh = a.currentList(n, time.Now())
 	s.Checked = a.checked.Load()
 	s.SkippedFiles = a.skippedFiles.Load()
 	s.Dropped = a.dropped.Load()
@@ -430,8 +430,12 @@ func (a *App) updateSettings(patch []byte) error {
 		return errors.New("local file and update services require a live session")
 	}
 	if a.desktop != nil {
-		for _, k := range []string{"autoBlock", "downloads", "retention", "phishing", "dns"} {
-			if _, ok := raw[k]; ok {
+		// The desktop accepts only the exact field names exposed in Settings.
+		// JSON field matching by itself is case-insensitive.
+		for k := range raw {
+			switch k {
+			case "intel", "refresh", "programs", "feedback", "capture", "ai", "ids", "learning", "sensitivity":
+			default:
 				return errors.New("setting is unavailable in this desktop session")
 			}
 		}

@@ -147,6 +147,10 @@ func (a *App) handler(key string) http.Handler {
 			result = a.listDecisions()
 		case "/api/overview":
 			result, err = a.overview(ctx, q)
+		case "/api/flow-explanation":
+			result, err = a.desktop.explain(ctx, q.Get("id"))
+		case "/api/access-preview":
+			result, err = a.desktop.preview(ctx, q.Get("mode"))
 		case "/api/programs":
 			result, err = a.programs(ctx, q)
 		case "/api/events", "/api/export":

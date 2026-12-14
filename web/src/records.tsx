@@ -804,6 +804,31 @@ export function Traffic({
   )
 }
 
+function ProtectionReason({ event }: { event: Flow }) {
+  const { revision } = useApp()
+  const { value, error } = useData<{ title: string; detail: string; until?: number }>(
+    'flow-explanation?id=' + event.id,
+    revision,
+    3000,
+  )
+  if (error) return <p className="muted">Current automatic protection status unavailable.</p>
+  if (!value) return null
+  const active = value.until && value.until > Date.now()
+  if (value.until && !active) return null
+  return (
+    <div className={'flow-reason' + (active ? ' with-rule' : '')}>
+      <ShieldCheck size={17} />
+      <div>
+        <strong>{value.title}</strong>
+        <p>
+          {value.detail}
+          {active ? ' Ends at ' + time(value.until!) + '.' : ''}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => void }) {
   const { system: s, notify, refresh } = useApp()
   const [saving, wait] = useState(false)
@@ -890,17 +915,7 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
             </div>
           </div>
         )}
-        {s.desktop.active.some(
-          (r) =>
-            r.peer === e.remote &&
-            r.direction === e.direction &&
-            r.port === e.port &&
-            r.program.toLowerCase() === e.program.toLowerCase(),
-        ) && (
-          <div className="callout warning">
-            New matching TCP connections are temporarily blocked. Use Protection to undo this rule.
-          </div>
-        )}
+        <ProtectionReason key={e.id} event={e} />
         <div className="info-group">
           {e.sha256 && (
             <Info label="SHA-256">
@@ -996,7 +1011,9 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                 {s.config.feedback
                   ? 'Your decision teaches the model how to prioritize similar alerts.'
                   : 'Learning is paused. Your lists still apply.'}
-                {s.config.autoBlock && e.direction !== 'local'
+                {s.config.autoBlock &&
+                e.transport === 'TCP' &&
+                (e.iface === 'Windows events' || e.iface === 'TCP table')
                   ? ' Eligible future connections can be blocked for 10 minutes.'
                   : ''}
               </p>

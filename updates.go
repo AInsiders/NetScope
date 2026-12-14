@@ -101,7 +101,7 @@ func (a *App) refreshFeeds(ctx context.Context, client *http.Client, now time.Ti
 	if err != nil {
 		return err
 	}
-	if n.Updated.Before(current.Updated) || !n.Fresh(now) {
+	if n.Updated.Before(current.Updated) || !a.currentList(n, now) {
 		return errors.New("the upstream list is older than expected")
 	}
 	if n.Domains() < current.Domains()/2 || n.Domains() > current.Domains()*2 || n.Addresses() < current.Addresses()/2 || n.Addresses() > current.Addresses()*2 {
@@ -128,6 +128,13 @@ func (a *App) refreshFeeds(ctx context.Context, client *http.Client, now time.Ti
 	a.network.Store(n)
 	a.invalidateCandidates()
 	a.mu.Unlock()
+	if d := a.desktop; d != nil {
+		d.listFloor.Store(n.Updated.UnixMilli())
+		clear(d.first)
+		d.reconcile(time.Now().UnixMilli())
+		d.dirty = true
+		d.publish()
+	}
 	a.audit(fmt.Sprintf("Network lists refreshed · %d domains · %d addresses", n.Domains(), n.Addresses()))
 	return nil
 }

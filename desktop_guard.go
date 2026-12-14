@@ -106,6 +106,7 @@ type threatMemory struct {
 	Filter   applicationFilter `json:"filter"`
 	Seen     int64             `json:"seen"`
 	Decision string            `json:"decision"`
+	pending  bool              // restored while awaiting newer network evidence
 }
 type protectionEntry struct {
 	ID        string `json:"id"`
@@ -122,6 +123,9 @@ func (m threatMemory) entry() protectionEntry {
 	f := m.Filter
 	reason := "Repeated match on a current threat list"
 	until := m.Seen + memoryLife.Milliseconds()
+	if m.pending {
+		reason = "Waiting for a current list · no rule"
+	}
 	if m.Decision != "" {
 		reason = "Confirmed in your decision list"
 		until = 0
@@ -136,6 +140,7 @@ type desktopState struct {
 	Approvals     []allowedItem     `json:"approvals"`
 	Denied        uint64            `json:"denied"`
 	InboundDenied uint64            `json:"inboundDenied"`
+	IncomingTCP   uint64            `json:"incomingTcp"`
 	Starting      bool              `json:"starting"`
 	Health        streamHealth      `json:"health"`
 	Checked       uint64            `json:"checked"`
@@ -187,6 +192,8 @@ type desktopShield struct {
 	missedBefore, buffersBefore uint64
 	capture                     *desktopInputs
 	generation                  atomic.Uint64
+	// A reboot must not silently roll back newer evidence to the bundled list.
+	listFloor atomic.Int64
 }
 
 // All policy transitions and OS rule changes are serialized by App.ops.
@@ -245,6 +252,22 @@ func (d *desktopShield) notice(kind, detail string, now int64) {
 		d.alert(kind, detail)
 	}
 }
+
+// A saved unexpired list hit may be displayed while the app waits for the
+// current list to download. It remains inert until the new list confirms it.
+func (d *desktopShield) waitingForList(m threatMemory, now int64) bool {
+	if m.Decision != "" || !m.Filter.valid() || m.Seen <= 0 || m.Seen > now+5000 || now-m.Seen >= memoryLife.Milliseconds() {
+		return false
+	}
+	a := d.app
+	if a.currentList(a.network.Load(), time.UnixMilli(now)) {
+		return false
+	}
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.sys.Config.Intel && !a.locals[m.Filter.Scope.Peer] && a.decisionFor(m.Filter.event()).Choice != "safe"
+}
+
 func (d *desktopShield) validMemory(m threatMemory, now int64) bool {
 	f := m.Filter
 	if !f.valid() || m.Seen <= 0 || m.Seen > now+5000 {
@@ -263,7 +286,7 @@ func (d *desktopShield) validMemory(m threatMemory, now int64) bool {
 		return dec.Choice == "threat" && m.Decision == dec.Key
 	}
 	n := a.network.Load()
-	return intel && now-m.Seen < memoryLife.Milliseconds() && n.Fresh(time.UnixMilli(now)) && n.HasIP(f.Scope.Peer)
+	return !m.pending && intel && now-m.Seen < memoryLife.Milliseconds() && a.currentList(n, time.UnixMilli(now)) && n.HasIP(f.Scope.Peer)
 }
 func (d *desktopShield) eligible(f applicationFilter) bool {
 	a := d.app
@@ -280,6 +303,10 @@ func (d *desktopShield) arm(m threatMemory, reason string, now int64) bool {
 		return false
 	}
 	if !d.eligible(f) || !d.validMemory(m, now) {
+		return false
+	}
+	if saved, ok := d.memory[f]; !ok || saved != m {
+		d.ruleError("Threat memory is full. Review your decision lists before adding more automatic rules.", now)
 		return false
 	}
 	d.recent = slices.DeleteFunc(d.recent, func(t int64) bool { return now-t >= 60000 })
@@ -333,9 +360,20 @@ func (d *desktopShield) release(f applicationFilter, why string) error {
 }
 func (d *desktopShield) reconcile(now int64) {
 	for f, m := range d.memory {
+		waiting := m.pending
+		if waiting && d.waitingForList(m, now) {
+			continue
+		}
+		m.pending = false
 		if !d.validMemory(m, now) {
 			delete(d.memory, f)
 			d.dirty = true
+		} else if waiting {
+			d.memory[f] = m
+			d.dirty = true
+			if d.session != nil && len(d.recent) < maxPerMinute {
+				d.arm(m, "Remembered threat rechecked on a current list", now)
+			}
 		}
 	}
 	for f, v := range d.active {
@@ -350,10 +388,10 @@ func (d *desktopShield) reconcile(now int64) {
 	}
 }
 func (d *desktopShield) remember(m threatMemory) {
-	if len(d.memory) >= maxRemembered {
+	if _, exists := d.memory[m.Filter]; !exists && len(d.memory) >= maxRemembered {
 		var oldest threatMemory
 		for _, v := range d.memory {
-			if v.Decision == "" && (oldest.Seen == 0 || v.Seen < oldest.Seen) {
+			if _, active := d.active[v.Filter]; !active && v.Decision == "" && (oldest.Seen == 0 || v.Seen < oldest.Seen) {
 				oldest = v
 			}
 		}
@@ -383,8 +421,12 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 			d.state.UDP++
 		} else {
 			d.state.TCP++
+			if e.Direction == "inbound" {
+				d.state.IncomingTCP++
+			}
 		}
-		if e.Severity != "" && e.Review == "pending" && e.List != "safe" && e.Match != "test" && (e.Severity == "critical" || e.Severity == "high") {
+		incoming := !initial && e.Direction == "inbound" && e.Transport == "TCP" && e.Origin == "AI" && e.Severity == "medium"
+		if e.Severity != "" && e.Review == "pending" && e.List != "safe" && e.Match != "test" && (e.Severity == "critical" || e.Severity == "high" || incoming) {
 			if d.state.MessageType != "blocked" || now-d.state.MessageAt > 15000 {
 				d.notice("alert", fmt.Sprintf("%s · %s · %s/%d. Review the evidence in Threats.", e.Title, e.Remote, e.Transport, e.Port), now)
 			}
@@ -405,7 +447,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 			continue
 		}
 		n := a.network.Load()
-		listed := intel && n.Fresh(time.UnixMilli(now)) && n.HasIP(target.Peer) && e.Match == "ip"
+		listed := intel && a.currentList(n, time.UnixMilli(now)) && n.HasIP(target.Peer) && e.Match == "ip"
 		if !listed && choice.Choice != "threat" && e.Severity == "" {
 			continue
 		}
@@ -430,7 +472,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 			continue
 		}
 		if choice.Choice == "threat" {
-			m := threatMemory{f, now, choice.Key}
+			m := threatMemory{Filter: f, Seen: now, Decision: choice.Key}
 			d.remember(m)
 			d.arm(m, "Matched your confirmed threat", now)
 			continue
@@ -446,7 +488,7 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 		if prior.time != 0 && e.TS >= prior.time && e.TS-prior.time <= repeatWindow.Milliseconds() &&
 			(prior.localPort != e.SPort || prior.peerPort != e.DPort) {
 			delete(d.first, f)
-			m := threatMemory{f, now, ""}
+			m := threatMemory{Filter: f, Seen: now}
 			d.remember(m)
 			d.arm(m, "Two distinct connections matched the current IP list", now)
 		} else if prior.time == 0 || e.TS-prior.time > repeatWindow.Milliseconds() {
@@ -475,7 +517,7 @@ func (d *desktopShield) decisionChanged(dec Decision, e *Event) {
 		}
 		if f, ok := d.observed[e.ID]; ok && contextKey(f.event()) == dec.Key {
 			delete(d.snoozed, f)
-			m := threatMemory{f, now, dec.Key}
+			m := threatMemory{Filter: f, Seen: now, Decision: dec.Key}
 			if d.validMemory(m, now) {
 				d.remember(m)
 				d.arm(m, "Confirmed in your review", now)

@@ -88,6 +88,7 @@ export type Desktop = {
   udp: number
   denied: number
   inboundDenied: number
+  incomingTcp: number
   autoTotal: number
   active: ProtectionEntry[]
   remembered: ProtectionEntry[]

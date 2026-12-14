@@ -231,6 +231,7 @@ func TestDesktopWebViewAPI(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	h := desktopHTTP(ctx, d.app.handler(""))
+	observeForTest(t, d, socketSample("192.0.2.21", 50123, 100))
 	for _, tc := range []struct {
 		method, path, host, origin, body string
 		header                           bool
@@ -238,6 +239,16 @@ func TestDesktopWebViewAPI(t *testing.T) {
 	}{
 		{"GET", "/api/system", "wails.localhost", "", "", true, 200},
 		{"GET", "/api/programs", "wails.localhost", "", "", true, 200},
+		{"GET", "/api/access-preview?mode=both", "wails.localhost", "", "", true, 200},
+		{"GET", "/api/access-preview?mode=inbound", "wails.localhost", "", "", true, 200},
+		{"GET", "/api/access-preview?mode=bad", "wails.localhost", "", "", true, 400},
+		{"GET", "/api/access-preview?mode=both", "wails.localhost", "", "", false, 403},
+		{"POST", "/api/access-preview", "wails.localhost", "", "{}", true, 404},
+		{"GET", "/api/flow-explanation?id=1", "wails.localhost", "", "", true, 200},
+		{"GET", "/api/flow-explanation?id=-1", "wails.localhost", "", "", true, 400},
+		{"GET", "/api/flow-explanation?id=1", "wails.localhost", "https://other.invalid", "", true, 403},
+		{"POST", "/api/settings", "wails.localhost", "", `{"AutoBlock":false}`, true, 400},
+		{"POST", "/api/settings", "wails.localhost", "", `{"Downloads":true}`, true, 400},
 		{"GET", "/api/system", "other.localhost", "", "", true, 403},
 		{"GET", "/api/system", "wails.localhost", "https://untrusted.invalid", "", true, 403},
 		{"GET", "/api/system", "wails.localhost", "", "", false, 403},

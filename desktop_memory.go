@@ -29,6 +29,7 @@ type localProfile struct {
 	Approvals  []approval
 	AutoStart  bool
 	FeedChoice bool
+	ListTime   int64 `json:",omitempty"`
 }
 
 func (m *Model) bucket(key string) string {
@@ -45,7 +46,8 @@ func (m *Model) bucket(key string) string {
 // and narrowly scoped learning/approval state survive a normal restart.
 func (d *desktopShield) encodeProfile() ([]byte, error) {
 	a := d.app
-	p := localProfile{Version: 1, AutoStart: d.wantProtection, FeedChoice: d.feedChoice}
+	p := localProfile{Version: 1, AutoStart: d.wantProtection, FeedChoice: d.feedChoice,
+		ListTime: max(d.listFloor.Load(), a.network.Load().Updated.UnixMilli())}
 	for _, m := range d.memory {
 		p.Threats = append(p.Threats, m)
 	}
@@ -194,12 +196,22 @@ func (d *desktopShield) restoreProfile(data []byte) error {
 	}
 	d.wantProtection = p.AutoStart && cfg.Programs && cfg.Capture
 	d.feedChoice = p.FeedChoice
+	if p.ListTime > 0 {
+		d.listFloor.Store(p.ListTime)
+		if p.ListTime > a.network.Load().Updated.UnixMilli() {
+			a.sys.FeedStatus = Status{"waiting", "A newer list was used last session. Enable updates for current matches."}
+			if cfg.Refresh {
+				a.requestRefresh()
+			}
+		}
+	}
 	for _, v := range p.Approvals {
 		d.approved[v.id()] = v
 	}
 	now := time.Now().UnixMilli()
 	for _, v := range p.Threats {
-		if d.validMemory(v, now) {
+		v.pending = d.waitingForList(v, now)
+		if v.pending || d.validMemory(v, now) {
 			d.memory[v.Filter] = v
 		}
 	}

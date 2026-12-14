@@ -122,7 +122,7 @@ export function Issues() {
   return (
     <>
       {d.strict && <RestrictionNotice />}
-      {d.message && d.messageAt > read && (
+      {d.message && d.messageAt > read && d.message !== s.lastRuleError && d.message !== s.guardIssue && (
         <div role="status" className={'shield-notice ' + d.messageType}>
           <BellRing size={18} />
           <div>{d.message}</div>
@@ -265,10 +265,109 @@ export function ApprovalButtons({ e }: { e: Flow }) {
   )
 }
 
+type Preview = {
+  mode: string
+  at: number
+  checked: number
+  matched: number
+  unmatched: number
+  unknown: number
+  groups: number
+  apps: { program: string; unmatched: number; unknown: number }[]
+}
+
+function AccessPreview({ mode }: { mode: string }) {
+  const [revision, refresh] = useState(0)
+  const { value, error, loading } = useData<Preview>('access-preview?mode=' + mode, revision)
+  return (
+    <section className="access-preview" aria-label="Approval impact preview">
+      <div className="impact-heading">
+        <strong>Current TCP connections</strong>
+        <button className="inline-action" onClick={() => refresh((v) => v + 1)} disabled={loading}>
+          <RotateCcw size={13} /> Refresh
+        </button>
+      </div>
+      <div role="status">
+        {error ? (
+          <ErrorBox>{error}</ErrorBox>
+        ) : !value || loading ? (
+          <Spinner />
+        ) : (
+          <>
+            <div className="impact-summary">
+              <div>
+                <b>{count(value.unmatched)}</b>Unapproved
+              </div>
+              <div>
+                <b>{count(value.matched)}</b>Approved
+              </div>
+              <div>
+                <b>{count(value.unknown)}</b>Unverified
+              </div>
+            </div>
+            <p>
+              {value.checked
+                ? count(value.checked) +
+                  ' ' +
+                  (mode === 'inbound' ? 'incoming ' : '') +
+                  'TCP ' +
+                  (value.checked === 1 ? 'connection' : 'connections') +
+                  ' checked at ' +
+                  dateTime(value.at) +
+                  '.'
+                : 'No current TCP connections in this view.'}{' '}
+              No rules changed.
+            </p>
+            {value.apps.length > 0 && (
+              <div className="impact-rows">
+                {value.apps.map((row) => (
+                  <button
+                    key={row.program}
+                    aria-label={'Review traffic for ' + (row.program || 'unidentified apps')}
+                    onClick={() =>
+                      go('traffic', {
+                        window: '0',
+                        ...(mode === 'inbound' ? { direction: 'inbound' } : {}),
+                        ...(row.program ? { program: row.program } : { unidentified: '1' }),
+                      })
+                    }
+                  >
+                    <span>{row.program || 'Unidentified'}</span>
+                    <small>
+                      {[
+                        row.unmatched ? count(row.unmatched) + ' unapproved' : '',
+                        row.unknown ? count(row.unknown) + ' unverified' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                    <ChevronRight size={14} />
+                  </button>
+                ))}
+                {value.groups > value.apps.length && (
+                  <small>
+                    Showing the first {count(value.apps.length)} of {count(value.groups)} app groups.
+                  </small>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <p>
+        Estimate only. Windows can hide app identities. Direction is inferred. UDP, future connections and
+        other policies are outside this preview.
+      </p>
+    </section>
+  )
+}
+
 function AccessList() {
   const { system: s, confirm } = useApp()
   const d = s.desktop
   const [mode, choose] = useState(d.strict ? d.strictMode : 'both')
+  const [preview, showPreview] = useState(false)
+  const canPreview = !d.strict && s.config.capture && !d.starting
   const { pending, action } = useGuard()
   const n = d.approvals.filter((v) => mode === 'both' || v.app || v.description.startsWith('inbound')).length
   function toggle(next: boolean) {
@@ -321,7 +420,23 @@ function AccessList() {
             </button>
           ))}
         </div>
+        {canPreview && (
+          <button
+            type="button"
+            className="inline-action preview-button"
+            aria-expanded={preview}
+            onClick={() => showPreview((v) => !v)}
+          >
+            <Search size={14} /> {preview ? 'Hide preview' : 'Preview impact'}
+          </button>
+        )}
       </div>
+      {preview && canPreview && (
+        <AccessPreview
+          key={mode + '-' + s.config.programs + '-' + d.approvals.map((x) => x.id).join(',')}
+          mode={mode}
+        />
+      )}
       <div className="approval-title">
         <strong>Approved · {count(d.approvals.length)}</strong>
         <button disabled={pending || d.strict} className="button" onClick={() => action('choose-app')}>
@@ -417,9 +532,25 @@ function ProtectionDetails() {
         <Info label="Windows TCP snapshots">
           {s.config.capture && s.capture.state === 'running' ? 'Every 2 seconds' : 'Unavailable'}
         </Info>
-        <Info label="Connection events">{h.live ? 'TCP + UDP · IPv4 & IPv6' : 'Waiting for Windows'}</Info>
+        <Info label="Connection events">
+          {h.live
+            ? 'TCP + UDP · IPv4 & IPv6'
+            : d.starting
+              ? 'Waiting for approval'
+              : s.config.autoBlock
+                ? 'Unavailable'
+                : 'Off'}
+        </Info>
         <Info label="Traffic checked">
           {count(d.tcp)} TCP · {count(d.udp)} UDP
+        </Info>
+        <Info label="Incoming TCP">
+          <button
+            className="inline-action"
+            onClick={() => go('traffic', { window: '0', direction: 'inbound', protocol: 'TCP' })}
+          >
+            {count(d.incomingTcp)} observed <ArrowRight size={13} />
+          </button>
         </Info>
         <Info label="Windows denials">
           {h.dropReports ? 'Reading available reports' : 'Reports unavailable'}
@@ -598,7 +729,7 @@ export function ProtectionPage() {
           title="Incoming denials"
           value={d.inboundDenied}
           icon={ArrowDownLeft}
-          tip="Reported by Windows"
+          tip={d.health.dropReports ? 'Reported by Windows' : 'Reports unavailable'}
           onClick={() => go('traffic', { window: '0', direction: 'inbound', verdict: 'blocked' })}
         />
         <Stat

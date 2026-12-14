@@ -24,6 +24,7 @@ type Event struct {
 	Program      string `json:"program"`
 	PID          uint32 `json:"pid"`
 	TimeInferred bool   `json:"-"` // only used to gate live decisions at ingestion
+	udpReply     bool   // same process and endpoints recently observed in the opposite direction
 	ID           int64  `json:"id"`
 	Advice       string `json:"advice"`
 	Priority     int    `json:"priority"`

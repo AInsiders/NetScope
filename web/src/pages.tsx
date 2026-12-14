@@ -570,7 +570,7 @@ export function SettingsPage() {
         </div>
       </Panel>
       <AuditLog />
-      <div className="desktop-version">NetScope Desktop · 1.1.1 · Windows x64</div>
+      <div className="desktop-version">NetScope Desktop · 1.1.2 · Windows x64</div>
     </div>
   )
 }
@@ -647,6 +647,11 @@ export function HelpPage() {
           address, service and direction across apps. Other Windows policies still apply.
         </p>
         <p>
+          Use Preview impact to compare the current TCP table with your approvals without changing access.
+          Select an app group to review its traffic. Unverified connections need a closer look. The preview
+          cannot predict new activity, UDP, or the effect of other Windows policies.
+        </p>
+        <p>
           Unapproved connections can stop immediately, including DNS, VPNs, remote access and Internet access.
           Loopback stays available. Test from the local PC. Press Keep on within 30 seconds or the restriction
           is released. Turn off or close NetScope at any time to release it. Restrictions never restart
@@ -655,8 +660,9 @@ export function HelpPage() {
       </Guide>
       <Guide title="Learning and privacy" icon={<BrainCircuit />}>
         <p>
-          Typical activity builds a baseline. Your reviews adjust which alerts get highlighted. Learning makes
-          predictions, not guarantees. A trusted decision does not override approved-only restrictions.
+          Typical activity builds a baseline. Your reviews adjust which alerts get highlighted. Possible UDP
+          replies are checked without adding temporary reply ports as new services. A trusted decision does
+          not override approved-only restrictions.
         </p>
         <p>
           NetScope keeps current traffic and imported logs in memory. It saves aggregate patterns, reviewed

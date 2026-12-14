@@ -232,7 +232,7 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 		}
 		m.lastPrune = e.TS
 	}
-	if e.Direction == "inbound" && e.DPort > 0 && e.DPort < 32768 {
+	if e.Direction == "inbound" && !e.udpReply && e.DPort > 0 && e.DPort < 32768 {
 		b := m.fan[e.Remote]
 		if b == nil || e.TS-b.begin > 60_000 {
 			b = &burst{e.TS, map[int]bool{}}
@@ -248,8 +248,15 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 			return
 		}
 	}
-	peer := m.Peers[m.bucket(contextKey(*e))]
-	service := m.Services[m.bucket(serviceKey(*e))]
+	baseline := *e
+	if e.udpReply {
+		// Compare replies to the preceding outbound service. Ephemeral
+		// local receive ports should not fill the service baseline.
+		baseline.Direction = "outbound"
+		baseline.Port = e.SPort
+	}
+	peer := m.Peers[m.bucket(contextKey(baseline))]
+	service := m.Services[m.bucket(serviceKey(baseline))]
 	x := math.Log1p(float64(e.Bytes))
 	z := math.Max(peer.deviation(x), service.deviation(x))
 	score := 0
@@ -262,7 +269,7 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 		if service.N == 0 {
 			// Windows socket observations contain no payload or transfer volume.
 			// Novelty alone must not flood the ordinary review queue.
-			if len(m.privateSalt) > 0 && e.Origin == "AI" && e.Packets == 0 && e.Direction == "outbound" {
+			if len(m.privateSalt) > 0 && e.Origin == "AI" && e.Packets == 0 && baseline.Direction == "outbound" {
 				score += 22
 			} else {
 				score += 32
@@ -289,12 +296,17 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 	score += delta
 	threshold := map[string]int{"low": 74, "balanced": 50, "high": 36}[s.Sensitivity]
 	if score >= threshold {
-		mark(e, min(94, score+10), "Unusual traffic pattern", strings.Join(reasons, " "))
+		title := "Unusual traffic pattern"
+		if len(m.privateSalt) > 0 && e.Transport == "TCP" && e.Direction == "inbound" && service.N == 0 {
+			title = "Unfamiliar incoming TCP service"
+			reasons = append(reasons, "Check whether you expect this application to receive connections on this port.")
+		}
+		mark(e, min(94, score+10), title, strings.Join(reasons, " "))
 		return
 	}
 	e.Score = max(score, 0)
 	e.Origin = "Capture"
-	if s.Learning {
+	if s.Learning && !e.udpReply {
 		m.observe(*e)
 	}
 }

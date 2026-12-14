@@ -18,12 +18,16 @@ type LibraryInfo struct {
 	SampleHost string `json:"sampleHost"`
 }
 
+func (a *App) currentList(n *threatdb.Network, now time.Time) bool {
+	return n != nil && n.Fresh(now) && (a.desktop == nil || n.Updated.UnixMilli() >= a.desktop.listFloor.Load())
+}
+
 func (a *App) libraryInfo() LibraryInfo {
 	n := a.network.Load()
 	info := a.library.Info
 	info.Checksums = nil
 	info.Domains, info.Addresses = n.Domains(), n.Addresses()
-	return LibraryInfo{info, n.Updated.UnixMilli(), n.Fresh(time.Now()), threatdb.TestDigest, threatdb.TestDomain}
+	return LibraryInfo{info, n.Updated.UnixMilli(), a.currentList(n, time.Now()), threatdb.TestDigest, threatdb.TestDomain}
 }
 
 type Lookup struct {
@@ -162,7 +166,7 @@ func (a *App) inspect(e *Event, packet bool) blockSignal {
 				match, title, score, details = "test", "Harmless domain test", 60, "A reserved test name verified the network lookup."
 			} else if isDNS(*e) {
 				details += " Only a DNS name was visible. The resolver is excluded from blocking."
-			} else if e.Direction == "outbound" && n.Fresh(time.Now()) {
+			} else if e.Direction == "outbound" && a.currentList(n, time.Now()) {
 				candidate = blockSignal{"domain " + e.Domain, "Listed destination hostname", ipListed}
 			}
 			if ipListed {
@@ -171,11 +175,11 @@ func (a *App) inspect(e *Event, packet bool) blockSignal {
 		} else if ipListed {
 			match, title, score = "ip", "Listed threat address", 95
 			details = "This address matches the HaGeZi TIF IP list. Shared and reassigned addresses can produce false alarms."
-			if n.Fresh(time.Now()) {
+			if a.currentList(n, time.Now()) {
 				candidate = blockSignal{"ip " + e.Remote, "Repeated connections with a listed IP", false}
 			}
 		}
-		if (match == "ip" || match == "domain") && !n.Fresh(time.Now()) {
+		if (match == "ip" || match == "domain") && !a.currentList(n, time.Now()) {
 			details += " This network list is stale. Review only."
 		}
 		if !packet && (e.Origin == "Snort" || e.Origin == "Suricata") {

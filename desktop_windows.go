@@ -251,7 +251,7 @@ func desktopHTTP(ctx context.Context, app http.Handler) http.Handler {
 				return
 			}
 			switch r.Method + " " + r.URL.Path {
-			case "GET /api/programs", "GET /api/overview", "GET /api/system", "GET /api/library", "GET /api/catalog", "GET /api/lists", "GET /api/events", "GET /api/export", "GET /api/actions", "GET /api/filters", "GET /api/learning",
+			case "GET /api/flow-explanation", "GET /api/access-preview", "GET /api/programs", "GET /api/overview", "GET /api/system", "GET /api/library", "GET /api/catalog", "GET /api/lists", "GET /api/events", "GET /api/export", "GET /api/actions", "GET /api/filters", "GET /api/learning",
 				"POST /api/desktop", "POST /api/settings", "POST /api/lookup", "POST /api/list", "POST /api/review", "POST /api/filter", "POST /api/forget", "POST /api/reset-learning", "POST /api/ids/choose", "POST /api/ids/import":
 			default:
 				reject(w, 404, errors.New("unavailable in the desktop monitor"))

@@ -29,6 +29,9 @@ func newDesktopInputs() *desktopInputs {
 }
 
 func (in *desktopInputs) accept(e Event, sourceEvent bool) bool {
+	return in.noteFlow(&e, sourceEvent)
+}
+func (in *desktopInputs) noteFlow(e *Event, sourceEvent bool) bool {
 	src, ok := netip.ParseAddr(e.Src)
 	dst, err := netip.ParseAddr(e.Dst)
 	if ok != nil || err != nil {
@@ -57,6 +60,18 @@ func (in *desktopInputs) accept(e Event, sourceEvent bool) bool {
 		// UDP is connectionless. Start a new record for each local/remote tuple,
 		// direction and process, and again after 30 seconds without activity.
 		prior := in.udp[k]
+		if k.Inbound && k.PID > 4 {
+			other := k
+			other.Inbound = false
+			last, seen := in.udp[other]
+			if seen && e.TS >= last && e.TS-last < 30000 {
+				// Keep the incoming direction and real local port for policy.
+				// The correlation affects novelty ranking only, never exclusions.
+				e.udpReply = true
+				e.Protocol = application(e.SPort, "UDP")
+				e.Detail = "Possible UDP reply. This process recently sent traffic to the same peer using these ports. The address and your decisions are still checked."
+			}
+		}
 		if len(in.udp) > 65536 {
 			clear(in.udp)
 		}
@@ -148,7 +163,7 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 			drops = append(drops, e)
 			continue
 		}
-		if d.capture.accept(e, true) {
+		if d.capture.noteFlow(&e, true) {
 			events = append(events, e)
 		}
 	}
