@@ -116,9 +116,10 @@ func (a *App) decisionFor(e Event) Decision {
 }
 
 type policyBase struct {
-	Policy  Policy             `json:"policy"`
-	Weights map[string]float64 `json:"weights"`
-	Reviews int64              `json:"reviews"`
+	Policy   Policy             `json:"policy"`
+	Weights  map[string]float64 `json:"weights"`
+	Reviews  int64              `json:"reviews"`
+	Replaced int64              `json:"replaced"`
 }
 
 func baseFor(tx *sql.Tx, m *Model) (policyBase, error) {
@@ -132,7 +133,7 @@ func baseFor(tx *sql.Tx, m *Model) (policyBase, error) {
 	if !errors.Is(err, sql.ErrNoRows) {
 		return base, err
 	}
-	base = policyBase{Policy: m.Policy, Weights: maps.Clone(m.Weights), Reviews: m.Reviews}
+	base = policyBase{Policy: m.Policy, Weights: maps.Clone(m.Weights), Reviews: m.Reviews, Replaced: m.Replaced}
 	base.Policy.Recent = slices.Clone(m.Policy.Recent)
 	b, err = json.Marshal(base)
 	if err == nil {
@@ -145,6 +146,9 @@ func rememberExample(tx *sql.Tx, key string, e Event, choice string, ts int64) e
 	// Keep only fields required to replay the decision. Do not retain raw IDS
 	// messages, full paths, unrelated packet endpoints or geolocation history.
 	v := Event{TS: e.TS, Score: e.Score, Direction: e.Direction, Origin: e.Origin, Domain: e.Domain, Transport: e.Transport, Port: e.Port, Verdict: e.Verdict, Bytes: e.Bytes, Packets: e.Packets, Severity: e.Severity, Remote: e.Remote, Program: e.Program, Protocol: e.Protocol, Advice: e.Advice, FileHash: e.FileHash, Match: e.Match}
+	if patternIndex(e) >= 0 {
+		v.Signature = e.Signature
+	}
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -154,7 +158,7 @@ func rememberExample(tx *sql.Tx, key string, e Event, choice string, ts int64) e
 }
 
 func replayFeedback(tx *sql.Tx, m *Model, base policyBase) error {
-	m.Policy, m.Weights, m.Reviews = base.Policy, base.Weights, base.Reviews
+	m.Policy, m.Weights, m.Reviews, m.Replaced = base.Policy, base.Weights, base.Reviews, base.Replaced
 	rows, err := tx.Query("SELECT choice,ts,example FROM examples ORDER BY ts,rowid")
 	if err != nil {
 		return err
@@ -303,7 +307,8 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 		}
 		hadExample := len(prior) > 0
 		train = a.sys.Config.Feedback && d.Choice != "remove" && (e != nil || hadExample) && !(exists && old.Choice == d.Choice && old.Trained)
-		withdraw = hadExample && d.Choice == "remove" && !forgetOnly
+		// Pausing new feedback must not keep training on a label that was reversed.
+		withdraw = hadExample && !forgetOnly && (d.Choice == "remove" || !train && old.Choice != d.Choice)
 		d.Trained = train || (old.Trained && old.Choice == d.Choice)
 		if train || withdraw {
 			m := *a.model
@@ -360,6 +365,11 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 			if _, err = tx.Exec("INSERT OR REPLACE INTO decisions VALUES (?,?,?,?,?,?,?)", d.Key, d.Choice, d.TS, d.Reason, d.Peer, d.EventID, d.Trained); err != nil {
 				return err
 			}
+			if withdraw {
+				if _, err = tx.Exec("DELETE FROM labels WHERE key=?", d.Key); err != nil {
+					return err
+				}
+			}
 			if train {
 				if _, err = tx.Exec("INSERT OR REPLACE INTO labels VALUES(?,?,?)", d.Key, d.Choice, d.TS); err != nil {
 					return err
@@ -396,6 +406,9 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 		delete(a.labels, d.Key)
 	} else {
 		a.decisions[d.Key] = d
+		if withdraw {
+			delete(a.labels, d.Key)
+		}
 		if train {
 			a.labels[d.Key] = Label{d.Key, d.Choice, d.TS}
 		}
@@ -406,7 +419,7 @@ func (a *App) commitDecision(d Decision, e *Event, out *ReviewResult, forgetOnly
 		out.Reward = reward
 		if train && e != nil && e.Advice != "" {
 			preview := *e
-			a.model.Policy.recommend(&preview)
+			a.model.recommend(&preview)
 			out.Advice, out.Priority = preview.Advice, preview.Priority
 		}
 	}

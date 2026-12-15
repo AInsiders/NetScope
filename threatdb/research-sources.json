@@ -1,0 +1,1157 @@
+{
+  "android.json": {
+    "bytes": 208308,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/android.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "5335893f8f266808faf837539502ec949dab12c6571520490dd67a5984fe1ad2"
+  },
+  "backdoor.json": {
+    "bytes": 25385,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/backdoor.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "71c741e70e776764902e01383a5ee0f13e151c808e6df1590c0fd018d87d28a4"
+  },
+  "banker.json": {
+    "bytes": 48466,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/banker.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "1f6bd1dcf26af8d3b54bfb430081486a902f471e57a18666d5aef79e433437c0"
+  },
+  "botnet.json": {
+    "bytes": 115839,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/botnet.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "ba1b6e2407cf465c82bdd3b617d35ed8af519dabd36b684d2d9b11d2e34bc8b3"
+  },
+  "eset-028aaac37924c0341bba6670fa9fbbad3076043e.sha256": {
+    "bytes": 2210,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "longnosedgoblin/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "463f6208aac0b78c9d28ee9d7e068731eb917cebafafca2cc0453f9f4cb2377e"
+  },
+  "eset-04666d4caff49879a3b248ca8685187bf78ec597.sha256": {
+    "bytes": 4030,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "spalax/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "2218b9e4594c5659cdb51a3c5928fdb2eee56a1dd8261fd4085fcd1075946763"
+  },
+  "eset-04d9287b57bbbd732d1df555e7ede58a699043b5.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gamarue/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "20f18ba1d5102c2b2b9fe74aa9168cad9a81a814b016524fa765beb40f18e80b"
+  },
+  "eset-0524f0101eaa18f4c850ee88d7dabfbefc152342.sha256": {
+    "bytes": 1365,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "kasidet/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ceaf086aa8d3bd47166d6473f60ed5a20db4ebd8c4cc2110d19eb15e8e82a93f"
+  },
+  "eset-06f856ea9f0568c2d1b5860ea2d28e4af2740297.sha256": {
+    "bytes": 650,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "hybridpetya/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ea96c270156fcf200b46715c998e4aa1193972f109b528179d5036d015ae26ae"
+  },
+  "eset-0e15b36783b305954e7d981bb2043b05ddc04f92.sha256": {
+    "bytes": 1431,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "backdoordiplomacy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "236f6c0764f8b1cf216dda992811d4d3e28aa29867315946ec19d0129c617d1b"
+  },
+  "eset-0e90f872c1ecd2a812d50a882a3d6dbdd77fdd92.sha256": {
+    "bytes": 910,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "quarterly_reports/2021_T3/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "9d4be46783aa7c87ee8f2352c85b34029b4bdcbd08a8d38f1027efe202864299"
+  },
+  "eset-0e9b2aefe3a4dfdda453e6ccba27e5a2623b7fee.sha256": {
+    "bytes": 975,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "mispadu/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ca18afe31f24828f61074a93548509b49c8510d84ff2a8ae041db4e13b9546bb"
+  },
+  "eset-0f1a774ace239e27e581ab7da6c38795f092e270.sha256": {
+    "bytes": 5330,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "badiis/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "23b693949b6bedb114bb47cd249af774c025749d8bf058c6d3ed90ea8c4c7c11"
+  },
+  "eset-10db485288adce3add0b4654aca6751d49cf9fec.sha256": {
+    "bytes": 3185,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "mikroceen/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "f8d5b6c8c61ff699c895c8f64714eb9a87fc40467bd93c7ace91add90170623a"
+  },
+  "eset-110ccf3e38f63e3ddf4b7d0e9bc88f880026ffcb.sha256": {
+    "bytes": 6825,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "polonium/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d834d1ea8c50f7fb2429071a41e3c0147f331cc6eec2ee9fa556f626ba99b93f"
+  },
+  "eset-11f110d22000b5efcd1ad4b8b3ead84086df7e0b.sha256": {
+    "bytes": 5850,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "sshdoor/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "2b1b4fcaba5af28a1ad6c02f231e0e31af00cbf1aad092f439d445beab4a9df8"
+  },
+  "eset-1361145ff70bab5da1068ff8a0901954243894e5.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ransomhub/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "711b2c8968a8b85e37b07e39a1862cf2772eb7f638f7f0246bd3067f0431514c"
+  },
+  "eset-138b93c932bf63b2b970892eae22f17441c220a3.sha256": {
+    "bytes": 5915,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "potao/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ae2f72073075334ae38d501e938c5aaf10bab9318550943e11327643ca1ecfad"
+  },
+  "eset-13ce824e18db11b5cbf85fe0381697339a1d4d6d.sha256": {
+    "bytes": 195,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "dazzlespy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "685fa1e42a9b241a2ca2e421b643538b27422d570bfab69ac43c7c7bc766b230"
+  },
+  "eset-140dfbe08f0c25c2bc1b4a9e15478f4508f4b2d5.sha256": {
+    "bytes": 584,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ceranakeeper/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "1fbd2dd17a82331d57a4a3b167f9f0e0f4c4dc6f3dc913a362bbff5a722565ab"
+  },
+  "eset-14237a70407a878aab7efaf5cdae920b78aa8955.sha256": {
+    "bytes": 1495,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "worok/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "e94f2bd5975ec997c43fe10773cf293b230ea5f2189363422e5469943749715b"
+  },
+  "eset-1635b0483f98d7a0031999069610e046e7b524ac.sha256": {
+    "bytes": 780,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "goldenjackal/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "185e0f0012a85d5980721af65621a9a95989c7b2ca1b7ccdf99e5c56f3a5ed00"
+  },
+  "eset-189293ac82cd436beb0c76730ec3d04243d19da5.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "quarterly_reports/2020_Q4/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "4a78edff301bc7dd058a5b1cae4902dfa08dc95dc11b7fa2d04cef5be16adbdd"
+  },
+  "eset-1b32da2c37fa1b32bf111a7b3c6e56dda6002708.sha256": {
+    "bytes": 1755,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gentlemen/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "71d648040fc28d2bc5b9f5278a3fd9b52d68cafd5d7f8a32da43035030b0d7cb"
+  },
+  "eset-1c9eeb6d606cba3f377f1153d23f5b82bee45495.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "winter_vivern/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "50587e624defdfcfc9cb147e92e9689aceb07b1dde559aee7e956985fadb308d"
+  },
+  "eset-1d67a8f4c6fd340ddb8336517188722dd858c115.sha256": {
+    "bytes": 3055,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "silver_fox/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "9679ba028b21f0738b8f5d38bc1dcacab2b117a5e9ba13474988ca7fea60099d"
+  },
+  "eset-1f073dd22fd2814a6ca7f9f1ac39083f4d17075c.sha256": {
+    "bytes": 2015,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "blacklotus/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "56a4e8d8f586404740aa0b4ddd71cf25f22807ab54e0fe7f588747874feb595c"
+  },
+  "eset-1f834e46e1e7632bd12b6b9393ed484ade78dfc9.sha256": {
+    "bytes": 2080,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "attor/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "87fb045d0c70494567e165873af7018114d26c87d247b09fcdb70559971b4df6"
+  },
+  "eset-2245314c04d51c7e511e1329d2d7d71ec554cba9.sha256": {
+    "bytes": 781,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "xdspy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ca00de399462b34a4d1157a0c0540b6245e75698c5f62c4e95d9911ef2cb6afd"
+  },
+  "eset-231763c5c9f8100305ff33f2babcc247ad1444b5.sha256": {
+    "bytes": 1365,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "mozi/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "4d101c09517f0b2b6b5bf9468ae7411cea35fb76d0ada5eff34b9912c44dafd7"
+  },
+  "eset-233dbffb5a9d26d0b7af47e4e6d25dae3aa80610.sha256": {
+    "bytes": 8840,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "bandook/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "c54f60c97e904398cc8c1fa9f513fea2419055b1815bd466969a7ed3c7897b6b"
+  },
+  "eset-29ce7368091f41486453660ee7dd0d67cfd915b0.sha256": {
+    "bytes": 1300,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "virtual_invaders/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "c76eef3631a5045cdb784bdf9b2f5bc71a4f35a54ace3b9561157fb671649253"
+  },
+  "eset-2a35ce00039f9cbad1506056c449867b423d4e4f.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "numando/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "8f8c2c4e322ac82c0b69781d501ad292611bc1ebaa0e45f2b1e4bca0f7068947"
+  },
+  "eset-30607befb2246e196895c83551f650b4e1e7d8fa.sha256": {
+    "bytes": 7930,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "evilnum/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5478c1ec536cf3521f2374ed199079b22e0c18c0663050a625b2b0514997dbcf"
+  },
+  "eset-30c1c44bd32db7dafa056f2af87b9a3a3024ce5e.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "romcom/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "427f74b03fdaf3372080387e649c96360cf7ab3fbf3efd301f513fe7543dd4b1"
+  },
+  "eset-311d8fb4d86925ff9fc4dd6848b0727bf3d035da.sha256": {
+    "bytes": 195,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "cloudmensis/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5fcb4f7546237cd18a422cab0604a4d759ce33c1c681cecb30c02f9fa91d9319"
+  },
+  "eset-32cc52d41a3defbee810c9d93f7ca337bf2c2fe7.sha256": {
+    "bytes": 129,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ghostchat/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "794178d20cdda322c0bd858815494227596a63260df9275b17164a118de3a9f1"
+  },
+  "eset-33791303a67403e02a6b1fee34dd2e5aad0452ea.sha256": {
+    "bytes": 390,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "glupteba/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d130e651c41d02d43d934531c3a9541dbb4090ba94d28a5770f6c0219b782a30"
+  },
+  "eset-35bed8b413a7ef5f94f785fab384b0bdaa04a73a.sha256": {
+    "bytes": 1885,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "asylum_ambuscade/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b2dd0a3f2f9eb866fae0ba73f8563440881df1a7b7e7b5bce35fa6751a7e01e3"
+  },
+  "eset-36b80f90effb0a1f3311dfcfc8ca4419843cf508.sha256": {
+    "bytes": 3770,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "oceanlotus/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "a76ab5b9edc8f38018e98942b2b95f765a7cfd9b1ec4aa975a183eb1582362f0"
+  },
+  "eset-3743644056cfb79debc0fd7c177b775d5a53d231.sha256": {
+    "bytes": 6305,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "rtm/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "7abcffc33322c7f39507665954b47f16b354329408197bad33de45e1a4f381f1"
+  },
+  "eset-38d5a5bc46ff401e6073d888b35ec21d67c7a788.sha256": {
+    "bytes": 8775,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "sednit/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "77f1394d897435c3aae54a2e8ead2dba3b3cb537372871bfff907d3ee402eb74"
+  },
+  "eset-3a8adbef28e516681d1053fc371b0b47e1e46439.sha256": {
+    "bytes": 1430,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "deprimon/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b61303d8d16113acf7ff3cb0837bfdd443cfb680b898f2400806997b63c8f9e2"
+  },
+  "eset-3deadb9d0ea7e1926f2fb04c80fbb3d1f933c246.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "pwa_phishing/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "e8f03b1e36656b35818d8cd785a873542c73604758c2e9e9c575b47dd8f003d2"
+  },
+  "eset-40be71262734f2409822d111f6da9778c1eaa522.sha256": {
+    "bytes": 325,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "powerpool/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d4d1348ec35e06bb20752e44734462347448180bb2ee0feb90c64f4fce4310bc"
+  },
+  "eset-41bc2b0e93a4744eedae790f76c18d0bacb73a86.sha256": {
+    "bytes": 6110,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "invisimole/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ca0e6f24589b0747207ddd2048f7137f93481cdadb8d120874beb6976e23774b"
+  },
+  "eset-41db677bcede64695370db0846debead5eba76e1.sha256": {
+    "bytes": 1820,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "callphantom/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d4be23c5d9fd28b9119a28cc8755089d2063df7965f85cdc5dd2e917d2459a76"
+  },
+  "eset-43505cf720276e6259049136e031cd1b93d09c4d.sha256": {
+    "bytes": 1885,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "moustachedbouncer/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ab20128ddfafa8c3b64233148f4084c1195f878a9fbe7191a5196306a9b24242"
+  },
+  "eset-43b03a462f5bac8a75c8ee30299f66e8ce3a056b.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "tzrat/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "7388821a53d06fb1ba9a00499cdfa110571739ff80c30161b1b3ad772d73718d"
+  },
+  "eset-43cb93d8a0d1d3d1a732fde3f1a56fa92ae54577.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "embargo/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "f511a8bf2fa5858e52502d161e8499c87689861a433ee254833cdcbcb016b9c1"
+  },
+  "eset-44df845d6d3cfa5be8bb80ba1fb959c4f071c672.sha256": {
+    "bytes": 1170,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "dukes/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5e894985c14f0e9ead73bd4f0eddcb212a1158ce68ec95852b70fc03abe8069e"
+  },
+  "eset-46cbcfe564bf2d43020b77460a5465915c4f4d65.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "spyloan/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b66597c697a5618a64f8904578e7c0630fb103c8c9c1dc0cfceb0b6edffc4923"
+  },
+  "eset-47a3db2030e57bda47fbab117e64e0ceb67a4fec.sha256": {
+    "bytes": 519,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "thewizards/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b183ccc10188e92131436444ec04eb280fc7b68e179a65c6b335dde693388e33"
+  },
+  "eset-4a6debb1d90e76ba71ca27575aec76cef1471741.sha256": {
+    "bytes": 520,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "casbaneiro/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5577b56f268e2f36b5feabda875706578aacc4cf0f27ca21fce4523f7600d5d6"
+  },
+  "eset-4b29fe33ddac4c94f686c74cb5a91bffaa47dd77.sha256": {
+    "bytes": 1235,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "hamkombat/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d9e9e08779f71f39a9b6200cb05dfd811b59ae4da458a3f06b8329918cb5dde6"
+  },
+  "eset-4e2a3e522cea522e40f928dd8e0c5ff912337fc4.sha256": {
+    "bytes": 3705,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "donot/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "1efa536fdcc0f408cd79da5947b35736d28f01d4660721d047255c30f126285d"
+  },
+  "eset-52375a560e368d0d2358a1a746bb27594994efef.sha256": {
+    "bytes": 455,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "stealthytrident/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "c9019df3fb7ddf63d8c611ce9f675b2109dea94d7eb75fee8662a6bc1fa8a2ac"
+  },
+  "eset-52f64902d32a5fdd5eaee466a489a4cf65de796c.sha256": {
+    "bytes": 454,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "tick/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "e1713c01ec3f4f246b36e7db6797acc7c562fdd93580e5353413c9c192491549"
+  },
+  "eset-5324990c1d84136df5773cccb59084fc0c5ac090.sha256": {
+    "bytes": 10335,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "turla/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "cc2450490161cc40a5b93b40631784416f907ceab13705bcbbf18ee9fd86dd4b"
+  },
+  "eset-53e9f74716a84378f49871b5f1cfbe24901e8ad3.sha256": {
+    "bytes": 195,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gravityrat/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "859c4d1aca4bd0b3be121310b19206d59157687b6401ef388a2fc3ea34feb012"
+  },
+  "eset-54461f454fdbf882e4f5c0c2a80c417f3ff72de9.sha256": {
+    "bytes": 455,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "agrius/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "9cab8b59d39c7c618a4d0cf00e2576f9339085903359891ef6635401ff200b78"
+  },
+  "eset-54b3a5048cc9162ef7231331ddc809d950fe01a4.sha256": {
+    "bytes": 455,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ua_wipers/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "8f4def1befde167a516beb4cf096ea9ea6db0aaaf8181c20f95c32dc0e804661"
+  },
+  "eset-5581ffc47060f997f1a9b594ac150bd2f1f6813a.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "hotpage/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "532170efe85962f02140c97de997e5a43a29627f2f4f96bdfea1ac06164aa948"
+  },
+  "eset-58b29ad83b0e8765e4da8f3d923233fc3d316c2a.sha256": {
+    "bytes": 390,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "webworm/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "7e40eb74f42fefb9340a9f87e7f67df86a08b7b7ec01f8cec31e8f2590b8226a"
+  },
+  "eset-58f09d7ff3a0b67c584ca92af15eeda104c6343a.sha256": {
+    "bytes": 1300,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "redline/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "fabbca0be393b149c1e0d670e7554a39cdee23a22537515d640e7ef9a010c0e5"
+  },
+  "eset-5a9b8b993090d32bff2a5bfbaa44aa38747e6fc9.sha256": {
+    "bytes": 7995,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "pypi_backdoor/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d42c8da863b7eb4c7912b2500ea5d70978411ef0966127840989422327c81c52"
+  },
+  "eset-5aa686ef536efe669036288ffa0bf2c0a7d409a6.sha256": {
+    "bytes": 8255,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "stantinko/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "27c009eabe2951ee26c9d9f5c016df3506842a2f0197365ddd726a74015d943d"
+  },
+  "eset-5ad5ad6602d05a6e973e7c14c542e8b820c61b36.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "fishmonger/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "18c294e932669c3baa093c42c740cd2834784391cc3643946225042f3c70e3ce"
+  },
+  "eset-5c49aa3890947078f1ad60341d0ca718da6094ee.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "telekopye/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "64eab45c96170731bcb27d230c02d7f6f34503a5d1c813cd1d49809a9e1f6039"
+  },
+  "eset-5c6b3f1753e7999f060e2fb34343c5af196ec8fe.sha256": {
+    "bytes": 520,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "sparklinggoblin/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "1dba672625197a9f6f1868e22a2573e04d353ea8651eb392aaba7bf25cf0b62d"
+  },
+  "eset-5f77eb949aaaee6555f13c7ca43705af927c7cb7.sha256": {
+    "bytes": 650,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "kobalos/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "7dfc0ea8c71e31833e6383bfcc71098fb77fc4174c56e5119beb0a6e9169eead"
+  },
+  "eset-694891694d3e5474aa196b169fe2d244c301a207.sha256": {
+    "bytes": 779,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "prospytospy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "dfafd8d7b1a2c1a1fcb2e41221dc7a933f335f369757b574f89b89f9dd89617c"
+  },
+  "eset-6ad3cdbf0854661c8aa6e5f5b019950fa1387686.sha256": {
+    "bytes": 520,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "lokorrito/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "f0fff09416a645fee3eda66d72735b9127cc8a1bdea30f1c3337254fcb00f81f"
+  },
+  "eset-6b8d3aa22baddb8c75fa7726059cdb2068179761.sha256": {
+    "bytes": 975,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ballisticbobcat/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "2641347688a2d6f2dc52e6ab0127fae7d95fd25bef99f3766dc548a64f427f06"
+  },
+  "eset-6d3331f80cfbbd02cd877b14bbdcbe64d2491d43.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "nightscout/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "154cd6f56e1b171e360dea350a4fd195bf32498a0136e39703ccb6e4a8bd7230"
+  },
+  "eset-6db4ff79c974051882be7a3de750edee7aeaa488.sha256": {
+    "bytes": 195,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "swc-candiru/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "fe8a4bd4110cebfb2922c94bc22b9cd13de7ab7b3e57699c665b1af3c4768e01"
+  },
+  "eset-6e46f50fb814e5318d4ab9f5620a94c36b797005.sha256": {
+    "bytes": 780,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "grandoreiro/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "bcc71da26675c37647dbf15a281c6cac112ad213a15308e63879e769eaf5edde"
+  },
+  "eset-6ecbd936b310310d307ba384b1833b36eeeebcc1.sha256": {
+    "bytes": 844,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "modiloader/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "141b7bc6be91de9e2a8928ba1cef673b608abc53143ace0af05bf7864ed52198"
+  },
+  "eset-6f0aad261bb558815730c3717343c1d087f26660.sha256": {
+    "bytes": 1820,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "moose/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "da71fe7d6998dc0a05d18bcf31b48fbd6a3181f6b7e18fd986a3f6910ad34554"
+  },
+  "eset-707c024736e4f75b1d372be25e83440b2d3d756e.sha256": {
+    "bytes": 910,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "scarcruft/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "8ab7d0d5148d27cbe438da26f7f5ca56df5a32f7d31c2d19347fb7fafb5110cc"
+  },
+  "eset-70c2ddcc0efe075989adaba259da7f90637b6bbf.sha256": {
+    "bytes": 2080,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "edr_killers/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5dfef26801cb3db1d9a634d316a14e8890c9e7fc0d3ec597088d513c77b222b8"
+  },
+  "eset-71685888db07e03669a7d058dcd9d68f382d13b9.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "apt_c_60/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "65dedecf20324b0f175d619b8267f89236674443426f5d2751953009e0af9b72"
+  },
+  "eset-728e592bdffb9a7f043568a533d1e74a0a94c5e1.sha256": {
+    "bytes": 2275,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ta410/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "a0d1560bd95495d203f8ba945bc1f827c64fbd382df6c4ec7441b00c8dabac3e"
+  },
+  "eset-74b924e7a83b192cf878a84cf292ce092912a577.sha256": {
+    "bytes": 1430,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "asyncrat/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "a71dba54a3522388f7850047adf02f1ccdedbed01c3c02bcaf2f61444bf457fe"
+  },
+  "eset-763e889c643438d8decfe7e2a9f9ce65d33aa501.sha256": {
+    "bytes": 455,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "UAC-0099/MATCHBOIL/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b8b8dff1821d6d483c57528f1c84013a60dd112ab22dc08cef01a9f0a4c68ba7"
+  },
+  "eset-7835c940baff7ca90d4d91718677d9b656e007aa.sha256": {
+    "bytes": 3120,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "oilrig/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "e9e3c75ed81f3893a3ff26fc9f39e296bc4df4d459aeb8d437426ed16b23903c"
+  },
+  "eset-788b868d982025b33ee7455900248da024e154e3.sha256": {
+    "bytes": 520,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "rakos/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "4baa7edf07a2fa9bf640f4e9cebd61e79a2c88226e4f52cf238f87f3674457b6"
+  },
+  "eset-78a73fb344d45f40528240d9f08f84eec5e758e7.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "amavaldo/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "efc6729f63149a3883f4594cc8bf998ec455ea18af0e47f97605c32e03401376"
+  },
+  "eset-7ddde4f4bdfe2535d28a20fc2bb92b40a465e202.sha256": {
+    "bytes": 7735,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "winnti_group/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "bf10dc2caa6ac8b909e51839d562462dc513cd48caaff1fbff32a6b81df5d2b4"
+  },
+  "eset-7f73b8d1733c50560f1349b0638de6b96f1f7400.sha256": {
+    "bytes": 5070,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "dark_iot/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "aad3bf8678b6e34412d1be9a175c271327fd3fa8ea7d1ac3e8f7084245a09836"
+  },
+  "eset-7fcf5467262f196643d84eaf5c59cd0da3dd835b.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "krachulka/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "4c0703c13e69306fbd6a5bbb6548a1e1d24f6c4de2ec988d7578229ee5d33bd9"
+  },
+  "eset-80fd2e46ff73364acfa31c5308daa2db777a595b.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "emotet/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "1267e800cde69df4650e92dc5fa3948c19cfda48c6ae9b3d221601cddcf4ab1a"
+  },
+  "eset-82390db92751fc712c0fa5baa6e73bda94e79704.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "operation_jacana/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "f3f4a27ab41e9a75d824b067653f08b037644b69b1448376d60fae125c03bef8"
+  },
+  "eset-8307a1cae43347d74bbf79415235bac87db0dced.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "frostyneighbor/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "3cc9940b66762ac03d5472cc7f49b6245e042c2641f21efaf31175e0da7c0c37"
+  },
+  "eset-834342f1579ca73059306739be921bb3a4222997.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "slippynunchucks/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "649ca057d56041aae452d1ad9cd399d4d4a7b67a41b9872d7b515cf2779d8807"
+  },
+  "eset-884f7ebce757e51cdd20029835eba699f1a4088f.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "lummastealer/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "f3b85c17ff954e4663c7323bf6d6e4203500479305da92ba7549f27c56fa365a"
+  },
+  "eset-8866638547889daac8f5bdf913c0f854581fe466.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "keydnap/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "9f05c9a3a3f4afd816d032c27b7a8100b981b8b4fc4260e7fa97fe4a16066f8a"
+  },
+  "eset-8a940e2c9156486a7510854e41790ddee3d05298.sha256": {
+    "bytes": 6630,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "machete/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "3f92b450905968fdaf8aaf702a81b72ea38391f3bdcf33c0ce32191944f0c61e"
+  },
+  "eset-8aa7296e4f11358e1f4f10223dac343368f4bcac.sha256": {
+    "bytes": 68445,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "stantinko/cryptominer/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b67631472c410277e915841c5eca3be6a8b03764ed070e8162976c5c229990ea"
+  },
+  "eset-8b33c72662df8aab8ea33fb9fa9ef21d3644cf97.sha256": {
+    "bytes": 1430,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "mustang_panda/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "03c250b9a7ad3210d94f6e5773dde5f6f1abbc9208783bb55dc2c73b378bd900"
+  },
+  "eset-8e9a53885dffba588cdbfefd5e57c94410eab6c2.sha256": {
+    "bytes": 19370,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "groundbait/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d8bfe5eeeac996617fdb153c4c84d100bd5fca6ae7a4855048bfa3e2a1a0979a"
+  },
+  "eset-901ad1fdcb0cdc56d707203cbed539fef7ea2433.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "dnsbirthday/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b0bfec7014e0bb02903dc4813190951499a4959482dff66fd11f9b34fa22cf00"
+  },
+  "eset-90988107e6733fc6e0dcc2c684ede40c3602505a.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "buhtrap/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "4f200f2c017142828fcb8c9290fc888804445f320c465b83d07aa0b7647c19fe"
+  },
+  "eset-916e303b77f9e96e0faf6c8016aeee2f34da8b21.sha256": {
+    "bytes": 65,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "toolshell/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "8366fe2f655fe23aaed3784e422d8b5c864261d9e7d72244fffb19201013a704"
+  },
+  "eset-944e58bd7c0a3081f95e1d218cdfd8a4fa4eff07.sha256": {
+    "bytes": 2340,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "telebots/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b68beea2f97a0c9c21e2f0d5273528d5f3c49524eefb3bbc6e8c83fafd9f5736"
+  },
+  "eset-94d0813d096c6904374e679fb6e5baa09209ffe9.sha256": {
+    "bytes": 520,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gopherwhisper/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "962986b5afc12aa41a16f2a92dcdee4a69804cc737d0896bfc6cee417a84d462"
+  },
+  "eset-94e240d91aaca6c5b3393d44b56474d9c6dde14a.sha256": {
+    "bytes": 650,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "amadey_stealc/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d5244ed631a5bbc44c5a23a7c55ccf87a50b9b859ba6d532ef36630b14eddfb0"
+  },
+  "eset-9513324f8c27cc90b60b480904284a7e4b0b776b.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gmera/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d8e82d6cef0b56596ab1e24d2ba2f63eae002a5f0f56614d9a801c894a149e66"
+  },
+  "eset-9571b8a7cf23aa558e338fdf3515db1fb57b29cd.sha256": {
+    "bytes": 715,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "sprysocks/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "87c51696fbb575704c22038e04efc39f7e0f89bb32817a474d316cbc69880c5c"
+  },
+  "eset-96c83ac39a21fb04d3bc54cc30af1721d54ef425.sha256": {
+    "bytes": 65,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "kamran/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "682d7fe344531f782b95e5e455b0454cbba80eeecf114b8dda33168e42bdae48"
+  },
+  "eset-9c278d20da40cf82ba71ab58389fe5af00547597.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "industroyer/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "936ba6eb1b63b5cadc495c9f73316efc336effb3249f74b9607306729cb89296"
+  },
+  "eset-9e49d3b85531bb1addc82cfc95e4b62dcf05daf5.sha256": {
+    "bytes": 37505,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "nukesped_lazarus/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "3247fe5177d3ad917224d56de578a1a2d8776dc1298e6043f02ccc19e4331571"
+  },
+  "eset-LICENSE.txt": {
+    "bytes": 1300,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "LICENSE",
+    "repo": "eset/malware-ioc",
+    "sha256": "995182e185856186fbbe49f150409ae026aa4cda7e94f83c6ed737cbb77fa9c7"
+  },
+  "eset-a20b77284ce495190a65f0d2833258e713b01ac6.sha256": {
+    "bytes": 455,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "dynowiper/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "dbc94905b4a6d4082027d4fb653199140ba9bcd657cb0d79e9320b89888f9b71"
+  },
+  "eset-a52d4e6f6911ff8f1ac9b63f8bcc6a73b928557c.sha256": {
+    "bytes": 3510,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "king_tut/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "bbee6fd0e27f8961a357e5a765caee424e4334792e4d87d8bece33cbdf9dce97"
+  },
+  "eset-a7b0abfea88a183aaa0810d897c9bb9d79192cb0.sha256": {
+    "bytes": 650,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "guildma/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "30f5dedf9ed8658a2e793c95a9d67eba613198b8d0f9ffa671b5e541519fc501"
+  },
+  "eset-ac3c7550a17bbaacff1e6eb033d430121a6a72f7.sha256": {
+    "bytes": 195,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "bootkitty/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "2b911beb43e4534dd0f9ef036b886aee0679138f0b717b835aa62b757d975b27"
+  },
+  "eset-ad3f3b6f5c9c19188d26f451ecab0a29ca6b06b7.sha256": {
+    "bytes": 325,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gref/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "c3b26de62b04ec3a0d46087118ebc0f4b5b7728027236edf9e07f8b725200e80"
+  },
+  "eset-ad4a5b3d229dc3bad2834c66e759b77f88bfb1ca.sha256": {
+    "bytes": 2145,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "famoussparrow/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ced5b0fdbcf244fd93763837bc6c4bd75b8738f81b170fd5639c6cfc07012f30"
+  },
+  "eset-ad770d9558f5b137f7214b0e91607fdd210503ff.sha256": {
+    "bytes": 325,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "signsight/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "316ee2a492573fc24d1312b5c612c819054d8fdab43bb1e961bb496fd02d3a24"
+  },
+  "eset-adbaea38830f76417b80bdee3ba30713bd3a6582.sha256": {
+    "bytes": 1365,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "cosmicbeetle/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "8fea7443ef851f4d5f26c1b42a0fc4f3684133c896fc4657cab20b7de72608aa"
+  },
+  "eset-af16c0a98244df8c6d5e817cdc167739b4deb110.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ramsay/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "3d26b5bbe092e8a99b60ddafa79e1abd3ca267e0fa9bf480fcde0fe8c1593f28"
+  },
+  "eset-b15089930d38f15a38efc75234f540b63da4ae98.sha256": {
+    "bytes": 325,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "zumanek/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "41c1786e241b2215f0994f7a81feb86bdcad9f063b68d8a26c9cf69e5afc7b20"
+  },
+  "eset-b2f895272213a2952c1ebb0b175843bbb29e6f16.sha256": {
+    "bytes": 1625,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ngate/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "189f666874639eaf3a504617988a7a250534c24b922bddc2b38604757f4f70b8"
+  },
+  "eset-b57fd3f4d959387ddbbbb156e5b1bb9b8474ad8c.sha256": {
+    "bytes": 1560,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "quarterly_reports/2020_Q2/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "dd475ffd3495d6eecc9d3b784e17199600e4f511d891008ab4ac1cea81b71590"
+  },
+  "eset-b7972a38822a1d907efcdd3f9134c10f042a0b62.sha256": {
+    "bytes": 910,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "operation_roundpress/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5f679b754bb4cc8ed9991b77ba73b6ea8d02eeaae10c280378e531840d883dfa"
+  },
+  "eset-bfbc313d89d23007569508d2507ede079d5306f2.sha256": {
+    "bytes": 9100,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "windigo/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "eccbc3575fa9269c998a614f2ed3d25040772adc67989b4cd56a0b97c40eab7a"
+  },
+  "eset-c110fae03160cabe1d385e3bc85560d3940a7c40.sha256": {
+    "bytes": 2404,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "ace_cryptor/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "c090306375d1c8ee86c99e9148143c3a859a4fa9615517106ded07ebb29d7128"
+  },
+  "eset-c11adfa4c2e5708b23acc1db850563e96aba350f.sha256": {
+    "bytes": 8385,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gamaredon/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "a7dc7eaa809d30e97ca7ffc33487cd5fb4ad526ce24803b5e9957b8cc0050be5"
+  },
+  "eset-c17489bd27c494f9251fc76de33f722315107d97.sha256": {
+    "bytes": 65,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "evilvideo/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "75465cb6367fc5082277702cf089b508eb782dc13b07968305655292354c5746"
+  },
+  "eset-c1e568727279a7e5afc7a857ca6e6b8e5598ffb7.sha256": {
+    "bytes": 650,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "vadokrist/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5901fdcd7a8c122de033c35ac3a256390fdac9c586fe9cc6603acd6b0ae46343"
+  },
+  "eset-c32366571270283d3d4c6e8f7e6adf1e79c24cdf.sha256": {
+    "bytes": 715,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "quarterly_reports/2021_T1/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "85da544f70686713bce6dc542117363564748f76f2a2770efe55ae98bc4d809f"
+  },
+  "eset-c534c5f5f3849784dc9648021d696a0d3b15650b.sha256": {
+    "bytes": 4484,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gelsemium/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "bdda3aec86a25aaa5610980c4a818aad382d6b7c231a8fd38874f299abdbbdcf"
+  },
+  "eset-c7ec5872b30128d6c6791f623b64224715075143.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "stealthfalcon/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "e20444c357cbcbafe6bd9c32551797bbff1cdf754b24163b7cbb31c4400e5c96"
+  },
+  "eset-cab81fc306575d512dcc28769a54b07de5a72c92.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "vajraspy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "f1e7f11b1b630984c65244e69290c9be4e439c428480f1393f2edfc200995321"
+  },
+  "eset-cc4da1dfc8678c0a23273b8a80e3bf78652211fe.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "gorbag/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "5afd886103998949d1c31f102cea24cc0316e7b0721b4cdb8cf025f3035b1ebd"
+  },
+  "eset-cea39fa3bcfb9017e9b7b7408a9a5783f37bfe5e.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "operation_texonto/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "988f147d710c9069e5df562066fe4863cf9ffe616eb0e5d89cd1f2560aa79643"
+  },
+  "eset-cecddf612fee3ba0d0a031701e0a6b972bb24431.sha256": {
+    "bytes": 130,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "quarterly_reports/2021_T2/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b0747d24dc62e16eabf97c5a2b5ee354081a4ba2d63f701ad600e87e73b952b5"
+  },
+  "eset-d32605378860adce766df936c926dd70c9197cac.sha256": {
+    "bytes": 1105,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "quarterly_reports/2020_Q3/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d4ad87614c7a9a61149a1ce2dd32da8cffffbe4b66fadba82b82b093bcc72455"
+  },
+  "eset-d535d637b9a652be0c55f2273e9c0967a3cb8fdb.sha256": {
+    "bytes": 2665,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "deceptivedevelopment/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "6181531cf8fd303ead51898770c903cc3db5ca8c621d2966e5d5a8e8ae971dea"
+  },
+  "eset-d7d44be0d891311af29a534f96487fb7786228fc.sha256": {
+    "bytes": 585,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "promptspy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "0069af7209a245ea3491347d15246e7d195e962f38ecd7ce4cd237c05d2d5d59"
+  },
+  "eset-d85313671d20b93f6cd8a08881cc7bee1788ff3f.sha256": {
+    "bytes": 845,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "blackwood/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "7c72d60513c421ab4005e7de26597a94ad326491443b44cab30cbffb6ad812fe"
+  },
+  "eset-da1a4e306ef60e165811279b21c41244793d8f87.sha256": {
+    "bytes": 1430,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "GhostRedirector/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "15ae7d79eb23cf269ea4faadb8dba58a5797f2252877bc71a5130b216d6bfc91"
+  },
+  "eset-db1460503616cdffd9770af94319247ba8b28978.sha256": {
+    "bytes": 520,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "interception/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b8f6b83bcb060768383ac4476480c3d4359db415ada56b818367ffeef649ca0a"
+  },
+  "eset-dca493135a73ce7c193b008e917d00295149a93c.sha256": {
+    "bytes": 3055,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "okrum_ke3chang/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d9bc22cb67cb5f5d2fec5f96f73b1b9ea18ad4be0ff55ec260d522d3385b275d"
+  },
+  "eset-df797b5b3b4834eae747f32c414b97a9cfa0cb81.sha256": {
+    "bytes": 3965,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "muddywater/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "3e9fabbc0ebfe84fda47836799b4fe28ff01084b2c3c1c18b2c02d406663fdf2"
+  },
+  "eset-df9fd5eec6edd0afaa8931681f7bd7ab4ca3088f.sha256": {
+    "bytes": 2015,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "especter/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "b504119e9d239e14928ca8a36ffbdd21c8d86c28ddb8ce8b63b68f4bffe2748b"
+  },
+  "eset-e2d40a3d4bf47e074a40889c842a997924fb342d.sha256": {
+    "bytes": 780,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "mythicratatoskr/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "2ef22c565cf82e553c57356591d1cea9ecee8c487dbab00ca2be7e6a5eed1550"
+  },
+  "eset-e59ee1a705cc08873aed0621cb9f53196e94b6be.sha256": {
+    "bytes": 390,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "danabot/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "328358a326045fd79a7f27430108ef5a003b5dbde186f8924982cfd7f7ad3f6e"
+  },
+  "eset-e87510d8ef7f3550a76a3c666b1d47fd037970b4.sha256": {
+    "bytes": 974,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "aridspy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "502a679a55bae4dda6004079c6a63068af19917877890d36460c041413d66c5f"
+  },
+  "eset-eebbfe4a359cd5c5b331c1eeaf938e70252dc3da.sha256": {
+    "bytes": 3120,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "janeleiro/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "9b566080c83b7cb15fd1a2fbf05b533309032acad46bd158426e83cc77124634"
+  },
+  "eset-f0d02aa6131e206d4c4c18be37449360bb16bad1.sha256": {
+    "bytes": 1235,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "mirrorface/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "847ea0ad2230a91e1bf6a20d3db7e33678e8ee92140f70c02cc79de69b220a14"
+  },
+  "eset-f301f57be04a37fc14e73686f92a7e8b07a849cd.sha256": {
+    "bytes": 1495,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "PlushDaemon/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "9a38c33a63432804289843ffc0b96692a714fa8cc2b4d6dcb529c4013a6ff9bb"
+  },
+  "eset-f4095d7a15738b0c4dc47b5675d5057986b409b8.sha256": {
+    "bytes": 3120,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "evasive_panda/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "d171382def2e4471459ef1d5dd1c5e0afe1d038e05baeec06e250f3e10b068a8"
+  },
+  "eset-f4ac8929af9de752dfea56ba8e648028a987b7f1.sha256": {
+    "bytes": 5330,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "greyenergy/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "97ae21dbbc57cf7c6531eddfa01b60248ea47c88d4342938ef2a4be3ab8172ea"
+  },
+  "eset-f67af8c2c8cca833709f7a0234c6fd415084a351.sha256": {
+    "bytes": 1495,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "exchange_exploitation/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ca2ea2502901afbf373c902d8ffed5c45cd7c68cc6d485521423c62cf186b7a3"
+  },
+  "eset-f8b611f3b187434730f45d850565d831c56b1bc6.sha256": {
+    "bytes": 260,
+    "commit": "1889c1d8eecdf4cf2b4e936a380d5d8ceceda281",
+    "path": "cdrthief/samples.sha256",
+    "repo": "eset/malware-ioc",
+    "sha256": "ed836dda689fddbe9d60268853a2b1088bcae193c765f7d376d56b3c13fca20d"
+  },
+  "misp-LICENSE.md": {
+    "bytes": 1784,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "LICENSE.md",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "0be58f55c1ba6b79f86e82401aa00f7394ddd75f846342149013edcf9a3f69fa"
+  },
+  "mitre-ics.json": {
+    "bytes": 5291092,
+    "commit": "a8db2f52eb933c9c99060c123e088b3326d3a607",
+    "path": "ics-attack/ics-attack.json",
+    "repo": "mitre-attack/attack-stix-data",
+    "sha256": "3f6448369f9135ade84ff6437479441530d0b262f910dca991879a7146b524ff"
+  },
+  "mitre-mobile.json": {
+    "bytes": 6144331,
+    "commit": "a8db2f52eb933c9c99060c123e088b3326d3a607",
+    "path": "mobile-attack/mobile-attack.json",
+    "repo": "mitre-attack/attack-stix-data",
+    "sha256": "632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af"
+  },
+  "mitre.json": {
+    "bytes": 55277605,
+    "commit": "a8db2f52eb933c9c99060c123e088b3326d3a607",
+    "path": "enterprise-attack/enterprise-attack.json",
+    "repo": "mitre-attack/attack-stix-data",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "ransomware.json": {
+    "bytes": 1992263,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/ransomware.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "b3133bfd61d20d9e7419974f6dbb6175eb7a6b39755c95bb04afcd4aa9ee1c13"
+  },
+  "rat.json": {
+    "bytes": 155913,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/rat.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "5f940cc05ee07154d5161ee4763ca798c822a335342b82d5c00fe9dc9884877c"
+  },
+  "stealer.json": {
+    "bytes": 18477,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/stealer.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "024bfbe09cfbb606f0605e8e82590070767a7d9dff1aec02af52b8d307e1a56e"
+  },
+  "wiper.json": {
+    "bytes": 14830,
+    "commit": "5dd66ef55f407bfc87c3cc1b67a16e1f5094d5c0",
+    "path": "clusters/wiper.json",
+    "repo": "MISP/misp-galaxy",
+    "sha256": "8921e3b09d9428ddc70bc38291484275ade7736aba1f5cecc84e030e04d2364f"
+  }
+}

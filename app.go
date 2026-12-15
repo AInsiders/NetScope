@@ -34,6 +34,7 @@ type Options struct {
 	Port                                                                       int
 }
 type Settings struct {
+	AppChecks   bool   `json:"appChecks"`
 	Intel       bool   `json:"intel"`
 	Refresh     bool   `json:"refresh"`
 	Downloads   bool   `json:"downloads"`
@@ -434,7 +435,7 @@ func (a *App) updateSettings(patch []byte) error {
 		// JSON field matching by itself is case-insensitive.
 		for k := range raw {
 			switch k {
-			case "intel", "refresh", "programs", "feedback", "capture", "ai", "ids", "learning", "sensitivity", "dns":
+			case "appChecks", "intel", "refresh", "programs", "feedback", "capture", "ai", "ids", "learning", "sensitivity", "dns":
 			default:
 				return errors.New("setting is unavailable in this desktop session")
 			}
@@ -442,6 +443,9 @@ func (a *App) updateSettings(patch []byte) error {
 		if (!s.Capture || !s.Programs) && (a.desktop.session != nil || a.desktop.state.Starting) {
 			return errors.New("turn off protection before pausing monitoring or application identification")
 		}
+	}
+	if s.AppChecks && !sys.Config.AppChecks && (a.desktop == nil || !appCheckEnabled(s)) {
+		return errors.New("enable monitoring, app identification, AI and database matching before automatic app checks")
 	}
 	if s.Refresh && !a.opt.Autopilot && a.desktop == nil {
 		return errors.New("online list updates require Protection mode")
@@ -459,6 +463,9 @@ func (a *App) updateSettings(patch []byte) error {
 	old := a.sys.Config
 	a.sys.Config = s
 	a.model.learnChoices(old, s, time.Now())
+	if old.Capture != s.Capture || old.AI != s.AI || old.Programs != s.Programs || old.Learning != s.Learning {
+		a.model.clearWindows()
+	}
 	if s.Capture != old.Capture {
 		if !s.Capture {
 			a.sys.Capture = Status{"paused", "Monitoring is paused."}
@@ -490,6 +497,9 @@ func (a *App) updateSettings(patch []byte) error {
 		a.sys.Watch = Status{"idle", "Download checks are off."}
 	}
 	a.mu.Unlock()
+	if a.desktop != nil && (appCheckEnabled(old) != appCheckEnabled(s) || old.Sensitivity != s.Sensitivity) {
+		a.desktop.clearAppJobs()
+	}
 	for _, ip := range release {
 		a.releaseAuto(ip, "Automatic protection paused")
 	}
@@ -654,7 +664,7 @@ func (a *App) ingest(events []Event, actionable bool) error {
 			a.desktop.groupAlert(e)
 		}
 		if s.AI {
-			a.model.Policy.recommend(e)
+			a.model.recommend(e)
 		}
 		if a.desktop == nil && actionable && s.AutoBlock && rule == "" && d.Choice != "safe" && e.Match != "test" && a.localEndpoint(*e) {
 			if sig.key == "" && originalCritical {

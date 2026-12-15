@@ -505,6 +505,15 @@ function App() {
       go('ids')
       return
     }
+    if (patch.appChecks) {
+      confirm({
+        title: 'Check network apps automatically?',
+        text: 'NetScope will read verified local Windows program files up to 256 MiB as connections are observed. It compares fingerprints and checks unfamiliar programs with the local model. Warnings can include an app name and hash in encrypted history. No file is uploaded, executed or blocked by this check. Checks can use disk and CPU time.',
+        button: 'Enable app checks',
+        action: apply,
+      })
+      return
+    }
     if (patch.autoBlock !== undefined) {
       const enabling = patch.autoBlock
       const action = async () => {

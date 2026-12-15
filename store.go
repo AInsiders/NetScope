@@ -224,6 +224,8 @@ func openStore(path string) (*sql.DB, error) {
 	CREATE INDEX IF NOT EXISTS time_idx ON events(ts DESC,id DESC);
 	CREATE INDEX IF NOT EXISTS alert_idx ON events(review,ts DESC) WHERE severity<>'';
 	CREATE INDEX IF NOT EXISTS peer_idx ON events(remote,ts DESC);
+	CREATE TABLE IF NOT EXISTS taught(eventID INTEGER PRIMARY KEY,lessonID INTEGER NOT NULL UNIQUE);
+    CREATE TRIGGER IF NOT EXISTS forget_taught AFTER DELETE ON events BEGIN DELETE FROM taught WHERE eventID=OLD.id; END;
 	CREATE TABLE IF NOT EXISTS filters(name TEXT COLLATE NOCASE PRIMARY KEY,params BLOB);
 	CREATE TABLE IF NOT EXISTS prefs(key TEXT PRIMARY KEY,value BLOB);
 	CREATE TABLE IF NOT EXISTS rules(ip TEXT PRIMARY KEY,action TEXT,reason TEXT,created INTEGER,source TEXT);

@@ -222,15 +222,16 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 	}
 	var p struct {
 		SavedFilter
-		ID      int64  `json:"id"`
-		Choice  string `json:"choice"`
-		IP      string `json:"ip"`
-		Action  string `json:"action"`
-		Reason  string `json:"reason"`
-		Key     string `json:"key"`
-		Confirm bool   `json:"confirm"`
-		Target  string `json:"target"`
-		TS      int64  `json:"ts"`
+		ID      int64     `json:"id"`
+		Choice  string    `json:"choice"`
+		IP      string    `json:"ip"`
+		Action  string    `json:"action"`
+		Reason  string    `json:"reason"`
+		Key     string    `json:"key"`
+		Confirm bool      `json:"confirm"`
+		Target  string    `json:"target"`
+		Shape   []float64 `json:"shape"`
+		TS      int64     `json:"ts"`
 	}
 	if r.URL.Path != "/api/ids/import" && r.URL.Path != "/api/settings" && r.URL.Path != "/api/home" {
 		if err = json.Unmarshal(b, &p); err != nil {
@@ -282,6 +283,13 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 		}
 	case "/api/devices":
 		result, err = a.desktop.deviceAction(b)
+	case "/api/app-check":
+		var fields map[string]json.RawMessage
+		if a.desktop == nil || !p.Confirm || p.ID <= 0 || json.Unmarshal(b, &fields) != nil || len(fields) != 2 || fields["id"] == nil || fields["confirm"] == nil {
+			err = errors.New("select a current local app to check")
+		} else {
+			result, err = a.desktop.checkObservedApp(r.Context(), p.ID, "")
+		}
 	case "/api/app-folder":
 		var fields map[string]json.RawMessage
 		if a.desktop == nil || !p.Confirm || p.ID == 0 || json.Unmarshal(b, &fields) != nil || len(fields) != 2 || fields["id"] == nil || fields["confirm"] == nil {
@@ -300,7 +308,7 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 			err = a.desktop.action(r.Context(), p.Action, p.Key)
 		}
 	case "/api/lookup":
-		result, err = a.checkTarget(p.Target)
+		result, err = a.checkSummary(p.Target, p.Shape)
 	case "/api/list":
 		err = a.editDecision(p.Key, p.Target, p.Choice, p.Reason, p.TS)
 	case "/api/drill":
@@ -309,6 +317,8 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 		err = a.updateSettings(b)
 	case "/api/rule":
 		err = a.changeRule(p.IP, p.Action, p.Reason, "Manual")
+	case "/api/coach":
+		result, err = a.coach(p.Action, p.ID, p.Choice)
 	case "/api/review":
 		var feedback ReviewResult
 		err = a.reviewInto(p.ID, p.Choice, &feedback)

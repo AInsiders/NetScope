@@ -1,8 +1,17 @@
 import { useState } from 'react'
-import { AppWindow, Check, Clipboard, FolderOpen, RefreshCw } from 'lucide-react'
+import { AppWindow, Check, Clipboard, FileSearch, FolderOpen, RefreshCw } from 'lucide-react'
 import { api, bytes, dateTime, message, useApp, useData } from './data'
 import { ErrorBox, IconButton, Info, Spinner } from './ui'
 
+type AppFileCheck = {
+  title: string
+  detail: string
+  found: boolean
+  test: boolean
+  sha256: string
+  limited: boolean
+  assessment?: { title: string; detail: string; review: boolean }
+}
 type Source = {
   program: string
   pid: number
@@ -46,6 +55,20 @@ export function ConnectionSource({ id }: { id: number }) {
   const [busy, wait] = useState(false)
   const [copied, copiedPath] = useState(false)
   const [issue, report] = useState('')
+  const [checked, result] = useState<AppFileCheck>()
+  const inspect = async () => {
+    wait(true)
+    report('')
+    result(undefined)
+    try {
+      result(await api<AppFileCheck>('app-check', { id, confirm: true }))
+    } catch (err) {
+      report(message(err))
+      reload((n) => n + 1)
+    } finally {
+      wait(false)
+    }
+  }
   const enabled = system.config.programs
   const {
     value: v,
@@ -71,6 +94,7 @@ export function ConnectionSource({ id }: { id: number }) {
   const context = contextFor(v.program)
   const f = v.file
   const refresh = () => {
+    result(undefined)
     report('')
     reload((n) => n + 1)
   }
@@ -129,6 +153,16 @@ export function ConnectionSource({ id }: { id: number }) {
                 {busy ? <Spinner /> : <FolderOpen size={16} />} Show in folder
               </button>
             )}
+            {f &&
+              id > 0 &&
+              v.pid > 4 &&
+              v.iface !== 'Windows firewall' &&
+              f.size > 0 &&
+              f.size <= 256 * 1024 * 1024 && (
+                <button className="button" onClick={inspect} disabled={busy}>
+                  <FileSearch size={16} /> Check app
+                </button>
+              )}
             <button className="button" onClick={copyPath}>
               {copied ? <Check size={15} /> : <Clipboard size={15} />} {copied ? 'Copied' : 'Copy path'}
             </button>
@@ -136,6 +170,27 @@ export function ConnectionSource({ id }: { id: number }) {
         </>
       )}
       {issue && <ErrorBox>{issue}</ErrorBox>}
+      {checked && (
+        <div
+          className={
+            'app-check-feedback ' +
+            ((checked.found && !checked.test) || checked.assessment?.review ? 'warning' : '')
+          }
+          role="status"
+        >
+          <strong>{checked.assessment?.title || checked.title}</strong>
+          <p>{checked.assessment?.detail || checked.detail}</p>
+          <p>
+            {checked.limited ? 'Fingerprint only. ' : ''}Checked the file on disk. No app was started or
+            blocked.
+          </p>
+          <details>
+            <summary>SHA-256 fingerprint</summary>
+            <code>{checked.sha256}</code>
+          </details>
+        </div>
+      )}
+      {f && f.size > 256 * 1024 * 1024 && <p>This file exceeds the 256 MiB limit for local app checks.</p>}
       {v.reason && <p>{v.reason}</p>}
       {context && <p>{context}</p>}
       {!!v.services?.length && (

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,7 +21,7 @@ import (
 )
 
 func windowsSourceOps() *sourceOps {
-	return &sourceOps{process: windowsOwner, firewall: firewallLocation, stamp: sourceStamp,
+	return &sourceOps{summarize: summarizeLocalApp, process: windowsOwner, firewall: firewallLocation, stamp: sourceStamp,
 		describe: describeSource, reveal: revealSource, identity: localAppID, services: hostedServices}
 }
 
@@ -177,11 +178,47 @@ const unsafeSourceFlags = windows.FILE_ATTRIBUTE_REPARSE_POINT | windows.FILE_AT
 // For a user-initiated action keep directories and file pinned without delete
 // sharing while Windows reads resource strings or selects the file.
 func verifiedSource(path, want string, action func(windows.ByHandleFileInformation) error) (string, error) {
+	if action == nil {
+		return sourceHandle(path, want, false, nil)
+	}
+	return sourceHandle(path, want, false, func(_ windows.Handle, info windows.ByHandleFileInformation) error { return action(info) })
+}
+
+type appHandleReader windows.Handle
+
+func (h appHandleReader) Read(p []byte) (int, error) {
+	var n uint32
+	if err := windows.ReadFile(windows.Handle(h), p, &n, nil); err != nil {
+		return 0, err
+	}
+	if n == 0 {
+		return 0, errors.New("short app read")
+	}
+	return int(n), nil
+}
+
+func summarizeLocalApp(ctx context.Context, path, want string) (fileSummary, error) {
+	var result fileSummary
+	if want == "" || ctx.Err() != nil {
+		return result, errors.New("no verified app identity for this connection")
+	}
+	_, err := sourceHandle(path, want, true, func(h windows.Handle, info windows.ByHandleFileInformation) error {
+		var err error
+		result, err = summarizeProgram(ctx, appHandleReader(h), int64(info.FileSizeHigh)<<32|int64(info.FileSizeLow))
+		return err
+	})
+	if err != nil {
+		return fileSummary{}, err
+	}
+	return result, nil
+}
+
+func sourceHandle(path, want string, read bool, action func(windows.Handle, windows.ByHandleFileInformation) error) (string, error) {
 	fail := errors.New("the recorded app file moved, changed or could not be verified")
 	if !sourcePathSyntax(path) || !localSourceDrive(path[:2]) {
 		return "", fail
 	}
-	if action != nil && want == "" {
+	if action != nil && want == "" || read && action == nil {
 		return "", fail
 	}
 	var handles []windows.Handle
@@ -215,7 +252,16 @@ func verifiedSource(path, want string, action func(windows.ByHandleFileInformati
 		if action == nil {
 			share |= windows.FILE_SHARE_WRITE | windows.FILE_SHARE_DELETE
 		}
-		h, err := windows.CreateFile(name, windows.FILE_READ_ATTRIBUTES, share, nil, windows.OPEN_EXISTING, flags, 0)
+		access := uint32(windows.FILE_READ_ATTRIBUTES)
+		if last && read {
+			attrs, err := windows.GetFileAttributes(name)
+			if err != nil || attrs&(unsafeSourceFlags|windows.FILE_ATTRIBUTE_DIRECTORY) != 0 {
+				return "", fail
+			}
+			access |= windows.GENERIC_READ
+			flags |= windows.FILE_FLAG_SEQUENTIAL_SCAN
+		}
+		h, err := windows.CreateFile(name, access, share, nil, windows.OPEN_EXISTING, flags, 0)
 		if err != nil {
 			return "", fail
 		}
@@ -245,7 +291,7 @@ func verifiedSource(path, want string, action func(windows.ByHandleFileInformati
 			return "", fail
 		}
 		if action != nil {
-			return stamp, action(info)
+			return stamp, action(h, info)
 		}
 		return stamp, nil
 	}

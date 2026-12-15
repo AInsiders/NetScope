@@ -86,6 +86,7 @@ add(
 )
 for notice in sorted((root / "threatdb" / "licenses").glob("*.txt")):
     add(notice.name, notice.read_text(encoding="utf-8"))
-text = "NetScope Desktop 1.2.0\nThird-party notices\n\n" + "\n\n".join(records) + "\n"
+version = json.loads((root / "web" / "package.json").read_text(encoding="utf-8"))["version"]
+text = f"NetScope Desktop {version}\nThird-party notices\n\n" + "\n\n".join(records) + "\n"
 (root / "THIRD_PARTY_NOTICES.txt").write_text(text, encoding="utf-8")
 print("Collected", len(records), "notices and attributions")

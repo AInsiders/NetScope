@@ -175,6 +175,7 @@ func runDesktop() error {
 		start(func(context.Context) { _ = referenceBook() })
 		request := d.wantProtection || startRequested
 		start(d.run)
+		start(d.runAppChecks)
 		start(d.history.run)
 		start(func(ctx context.Context) { d.devices.run(ctx, windowsDeviceNetworks) })
 		start(func(ctx context.Context) { d.refreshContext(ctx, windowsNetworkContext) })
@@ -308,7 +309,7 @@ func desktopHTTP(ctx context.Context, app http.Handler, access *desktopAccess) h
 			}
 			switch r.Method + " " + r.URL.Path {
 			case "GET /api/devices", "GET /api/research", "GET /api/neighbors", "GET /api/context", "GET /api/endpoints", "GET /api/app-source", "GET /api/flow-explanation", "GET /api/access-preview", "GET /api/programs", "GET /api/overview", "GET /api/system", "GET /api/library", "GET /api/catalog", "GET /api/lists", "GET /api/events", "GET /api/export", "GET /api/actions", "GET /api/filters", "GET /api/learning",
-				"POST /api/devices", "POST /api/registry", "POST /api/clear-history", "POST /api/app-folder", "POST /api/desktop", "POST /api/approvals", "POST /api/settings", "POST /api/lookup", "POST /api/list", "POST /api/review", "POST /api/filter", "POST /api/forget", "POST /api/reset-learning", "POST /api/ids/choose", "POST /api/ids/import":
+				"POST /api/devices", "POST /api/registry", "POST /api/clear-history", "POST /api/app-check", "POST /api/app-folder", "POST /api/desktop", "POST /api/approvals", "POST /api/settings", "POST /api/lookup", "POST /api/list", "POST /api/coach", "POST /api/review", "POST /api/filter", "POST /api/forget", "POST /api/reset-learning", "POST /api/ids/choose", "POST /api/ids/import":
 			default:
 				reject(w, 404, errors.New("unavailable in the desktop monitor"))
 				return

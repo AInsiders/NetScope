@@ -19,13 +19,14 @@ type processSource struct {
 }
 
 type sourceOps struct {
-	process  func(uint32) processSource
-	firewall func(string) string
-	stamp    func(string) string
-	describe func(string, string) (fileInfo, bool)
-	reveal   func(string, string) error
-	identity func(string) (string, error)
-	services func(uint32, int64) []string
+	summarize func(context.Context, string, string) (fileSummary, error)
+	process   func(uint32) processSource
+	firewall  func(string) string
+	stamp     func(string) string
+	describe  func(string, string) (fileInfo, bool)
+	reveal    func(string, string) error
+	identity  func(string) (string, error)
+	services  func(uint32, int64) []string
 }
 
 type fileInfo struct {

@@ -145,6 +145,9 @@ func TestLearningSurvivesRestartAndResets(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := []Event{normalFlow(), normalFlow()}
+	// This case verifies that an unrelated decision leaves a frozen reward
+	// untouched. A direct contradiction is covered by TestRetractWhilePaused.
+	rows[1].Dst = "198.51.100.21"
 	if err = a.ingest(rows, false); err != nil {
 		t.Fatal(err)
 	}

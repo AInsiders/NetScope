@@ -564,6 +564,8 @@ func (d *desktopShield) clearConnections() error {
 	clear(h.oldest)
 	h.statusValue = historyStatus{}
 	d.metrics.clear()
+	d.clearAppJobs()
+	d.state.FilesChecked, d.state.FileWarnings, d.state.FilesSkipped = 0, 0, 0
 	d.registry.mu.Lock()
 	clear(d.registry.results)
 	d.registry.mu.Unlock()

@@ -1,3 +1,4 @@
+import { summarizeFile } from './fileFeatures'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -32,6 +33,26 @@ type Snapshot = {
   families: number
   malware: number
   issues: number
+  ransomware: number
+  research: {
+    snapshot: string
+    indicators: number
+    links: number
+    behavior: number
+    extensions: number
+    notes: number
+  }
+  fileModel?: {
+    training: number
+    test: number
+    malicious: number
+    detected: number
+    benign: number
+    falseAlerts: number
+    challenge: number
+    challengeDetected: number
+    high?: { detected: number; falseAlerts: number; challengeDetected: number }
+  }
   kinds: Record<string, number>
   cisaVersion: string
   updated: number
@@ -45,6 +66,7 @@ type Lookup = {
   detail: string
   test: boolean
   choice: string
+  assessment?: { review: boolean; title: string; detail: string }
 }
 type Item = {
   name: string
@@ -58,25 +80,28 @@ type Item = {
   product?: string
   updated?: string
   ransomware?: boolean
+  notes?: string[]
+  extensions?: string[]
+  techniques?: string[]
 }
-type Section = 'families' | 'malware' | 'issues'
+type Section = 'families' | 'ransomware' | 'malware' | 'issues'
 type Results = { records: Item[]; total: number }
 const sections: [Section, string][] = [
   ['families', 'File families'],
+  ['ransomware', 'Ransomware'],
   ['malware', 'Malware profiles'],
   ['issues', 'Known issues'],
 ]
-const colors = ['var(--teal)', 'var(--blue)', 'var(--purple)', 'var(--orange)', 'var(--red)', '#56cced']
-const formats = ['Win32', 'Win64', '.NET', 'APK', 'PDF', 'ELF']
-const digest = async (f: File) => {
-  if (f.size > 256 * 1024 * 1024)
-    throw new Error('Choose a file up to 256 MiB. For larger files, enter the SHA-256 digest.')
-  if (!window.crypto.subtle)
-    throw new Error('Local hashing is unavailable in this window. Enter a SHA-256 digest instead.')
-  const b = await window.crypto.subtle.digest('SHA-256', await f.arrayBuffer())
-  return Array.from(new Uint8Array(b), (v) => v.toString(16).padStart(2, '0')).join('')
-}
-
+const colors = [
+  'var(--teal)',
+  'var(--blue)',
+  'var(--purple)',
+  'var(--orange)',
+  'var(--red)',
+  '#56cced',
+  '#a5aece',
+]
+const formats = ['Win32', 'Win64', '.NET', 'APK', 'PDF', 'ELF', 'Research']
 function LookupForm({ initial }: { initial: string }) {
   const { system: s, change, busy } = useApp()
   const [entry, write] = useState(initial)
@@ -85,15 +110,27 @@ function LookupForm({ initial }: { initial: string }) {
   const [pending, wait] = useState(false)
   const [filename, name] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const [coverage, describe] = useState('')
   const check = async (target: string, f?: File) => {
     wait(true)
     failed('')
     show(undefined)
     name(f?.name || '')
+    describe('')
     try {
-      const value = f ? await digest(f) : target.trim()
-      write(value)
-      show(await api<Lookup>('lookup', { target: value }))
+      const input = f ? await summarizeFile(f, s.config.ai) : { target: target.trim(), shape: undefined }
+      write(input.target)
+      const response = await api<Lookup>('lookup', input)
+      show(response)
+      if (f && !response.assessment && !response.found) {
+        describe(
+          !s.config.ai
+            ? 'Only the fingerprint was checked because AI analysis is off.'
+            : !input.shape
+              ? 'Only the fingerprint was checked. This file is outside the supported Windows formats.'
+              : 'Only the fingerprint was checked. The local model is unavailable.',
+        )
+      }
     } catch (e) {
       failed(message(e))
     } finally {
@@ -160,14 +197,27 @@ function LookupForm({ initial }: { initial: string }) {
             <FileSearch size={15} /> Check file
           </button>
         </div>
-        <p className="scope-hint">NetScope checks SHA-256 locally. The file stays on this PC.</p>
+        <p className="scope-hint">
+          {s.config.ai
+            ? 'Check a file to compare its fingerprint and, for unfamiliar Windows programs, its structure. The file stays on this PC.'
+            : 'Fingerprint lookup only. Turn on AI to assess unfamiliar Windows programs.'}
+        </p>
         {error && <ErrorBox>{error}</ErrorBox>}
         {result && (
-          <div className={'lookup-result ' + (result.found && !result.test ? 'hit' : '')} role="status">
+          <div
+            className={
+              'lookup-result ' + ((result.found && !result.test) || result.assessment?.review ? 'hit' : '')
+            }
+            role="status"
+          >
             <div className="spread">
               <strong>
-                {result.found ? <ShieldAlert size={16} /> : <InfoIcon size={16} />}
-                {result.title}
+                {(result.found && !result.test) || result.assessment?.review ? (
+                  <ShieldAlert size={16} />
+                ) : (
+                  <InfoIcon size={16} />
+                )}
+                {result.assessment?.title || result.title}
               </strong>
               <IconButton label="Close result" onClick={() => show(undefined)}>
                 <X size={15} />
@@ -176,8 +226,15 @@ function LookupForm({ initial }: { initial: string }) {
             <p>
               {filename && <b>{filename} · </b>}
               {result.source && <b>{result.source} · </b>}
-              {result.detail}
+              {result.assessment?.detail || result.detail}
             </p>
+            {coverage && <p>{coverage}</p>}
+            {result.assessment && (
+              <p className="small">
+                No exact fingerprint match. This assessment is for review only. No permission or block
+                changed.
+              </p>
+            )}
             {result.choice && (
               <div className="inline">
                 <Badge value={result.choice}>
@@ -210,11 +267,20 @@ function Sources({ db, close }: { db: Snapshot; close: () => void }) {
     >
       <div className="vertical detail">
         <p className="explanation">
-          The built-in snapshot is dated {db.snapshot}. Matching runs on this computer. A match can be a false
-          alarm. A missing entry cannot prove safety.
+          The base snapshot is dated {db.snapshot}. The research update is dated {db.research.snapshot}.
+          Matching runs on this PC. A match can be a false alarm and an unfamiliar file may still be harmful.
         </p>
         <div className="info-group">
-          <Info label="File fingerprints">EMBER2024 · SHA-256</Info>
+          <Info label="File fingerprints">
+            EMBER2024 and {count(db.research.indicators)} additional ESET indicators
+          </Info>
+          <Info label="Ransomware">
+            {count(db.ransomware)} profiles · {count(db.research.extensions)} extension and{' '}
+            {count(db.research.notes)} note filename entries
+          </Info>
+          <Info label="Behavior links">
+            {count(db.research.links)} across {count(db.research.behavior)} MITRE profiles
+          </Info>
           <Info label="Domains & IPs">HaGeZi TIF</Info>
           <Info label="Network list date">{dateTime(db.updated)}</Info>
           <Info label="Last update status">{s.feedStatus.message}</Info>
@@ -222,13 +288,41 @@ function Sources({ db, close }: { db: Snapshot; close: () => void }) {
           <Info label="Known exploited issues">CISA KEV · {db.cisaVersion}</Info>
         </div>
         <p className="small muted">
-          In Protection mode, network lists can refresh from the publisher over HTTPS. Lists over 72 hours old
-          are limited to review. File fingerprints and reference catalogs ship with each release.
+          In Protection mode, the network lists can refresh from the publisher over HTTPS. Lists over 72 hours
+          old are limited to review. File fingerprints and reference catalogs ship with each release.
         </p>
         <p className="small muted">
           Only confirmed visibility of a domain, address or file fingerprint can trigger a database match.
           Encrypted connections can hide hostnames. These records cannot identify every new variant.
         </p>
+        {db.fileModel && (
+          <div className="model-evaluation">
+            <strong>How the Windows file check was tested</strong>
+            <p>
+              Trained on {count(db.fileModel.training)} file records from EMBER2024. The test used a later
+              period and excluded training fingerprints.
+            </p>
+            <p>
+              At standard sensitivity the model flagged {count(db.fileModel.detected)} of{' '}
+              {count(db.fileModel.malicious)} malicious files. It also flagged{' '}
+              {count(db.fileModel.falseAlerts)} of {count(db.fileModel.benign)} benign files. On a separate
+              set of especially difficult cases it caught {count(db.fileModel.challengeDetected)} of{' '}
+              {count(db.fileModel.challenge)}.
+            </p>
+            {db.fileModel.high && (
+              <p>
+                High sensitivity flagged {count(db.fileModel.high.detected)} malicious files,{' '}
+                {count(db.fileModel.high.falseAlerts)} benign files and{' '}
+                {count(db.fileModel.high.challengeDetected)} of the especially difficult cases. Your current
+                setting is <b>{s.config.sensitivity}</b>.
+              </p>
+            )}
+            <p>
+              These are results on historical records. New files and files on this PC may behave differently.
+              A low score cannot establish safety.
+            </p>
+          </div>
+        )}
         <button
           className="inline-action"
           onClick={() => {
@@ -245,6 +339,19 @@ function Sources({ db, close }: { db: Snapshot; close: () => void }) {
 
 function CatalogDetail({ item: r, close }: { item: Item; close: () => void }) {
   const issue = r.source === 'CISA KEV'
+  const encryption = r.tags?.includes('File encryption for impact')
+  const sensitive = r.tags?.some((t) =>
+    [
+      'Information theft',
+      'Credential theft',
+      'Input capture',
+      'stealer',
+      'passwordstealer',
+      'Banking threats',
+    ].includes(t),
+  )
+  const impact = r.tags?.some((t) => ['Data destruction', 'Recovery disruption'].includes(t))
+  const ransom = r.ransomware && !issue
   return (
     <Modal
       title={r.name}
@@ -280,14 +387,36 @@ function CatalogDetail({ item: r, close }: { item: Item; close: () => void }) {
           {!!r.platforms?.length && <Info label="Platforms">{r.platforms.join(', ')}</Info>}
           {!!r.aliases?.length && <Info label="Also known as">{r.aliases.join(', ')}</Info>}
           {!!r.tags?.length && <Info label="Reported behavior">{r.tags.join(', ')}</Info>}
+          {!!r.extensions?.length && <Info label="Reported extensions">{r.extensions.join(' · ')}</Info>}
+          {!!r.notes?.length && <Info label="Reported note filenames">{r.notes.join(' · ')}</Info>}
           {issue && <Info label="Used in ransomware">{r.ransomware ? 'Reported' : 'Unknown'}</Info>}
         </div>
         <div className="callout">
           <InfoIcon size={17} />
-          {issue
-            ? 'A catalog entry does not establish exposure on your device. Check the installed version and the vendor’s security updates.'
-            : 'A family name helps interpret detections. Only an exact file hash identifies a matching file in this library. Confirm suspected malware with your antivirus before opening the file.'}
+          {ransom
+            ? 'A name, note or extension alone cannot confirm ransomware. If files are unexpectedly changing or becoming unreadable, isolate the affected device from the network, notify your support team and keep backups disconnected.'
+            : encryption || impact
+              ? 'Reports link this family to damage or disruption. If files suddenly change, disconnect the affected device from the network and contact your support team. Keep backups separate.'
+              : sensitive
+                ? 'This family may collect private information. If you suspect exposure, contact support and secure affected accounts from a trusted device.'
+                : issue
+                  ? 'A catalog entry does not establish exposure on your device. Check the installed version and the vendor’s security updates.'
+                  : 'A name alone cannot identify an infection. Some tools also have legitimate uses. Check the source of the program and verify unexpected activity with your security team or antivirus.'}
         </div>
+        {!!r.techniques?.length && (
+          <details className="linked-behaviors">
+            <summary>{count(r.techniques.length)} reported MITRE ATT&amp;CK behaviors</summary>
+            <p className="small muted">
+              Researchers have observed these behaviors in this malware family. This list does not describe
+              activity on your PC.
+            </p>
+            <ul>
+              {r.techniques.map((v) => (
+                <li key={v}>{v}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
     </Modal>
   )
@@ -317,17 +446,46 @@ function Reader({ db }: { db: Snapshot }) {
   )
   const filters =
     section === 'families'
-      ? [['', 'All formats'], ...formats.map((s) => [s, s])]
-      : section === 'malware'
+      ? [
+          ['', 'All files'],
+          ['ransomware', 'Ransomware tags'],
+          ['worm', 'Worms'],
+          ['virus', 'Viruses'],
+          ['spyware', 'Spyware'],
+          ['backdoor', 'Backdoors'],
+          ['passwordstealer', 'Password theft'],
+          ['coinminer', 'Mining'],
+          ...formats.filter((x) => x !== 'Research').map((s) => [s, s]),
+        ]
+      : section === 'ransomware'
         ? [
-            ['', 'All sources'],
-            ['MITRE ATT&CK', 'MITRE ATT&CK'],
-            ['MISP Galaxy', 'MISP Galaxy'],
+            ['', 'All ransomware'],
+            ['with notes', 'With note filenames'],
+            ['with extensions', 'With extensions'],
           ]
-        : [
-            ['', 'All issues'],
-            ['ransomware', 'Ransomware use'],
-          ]
+        : section === 'malware'
+          ? [
+              ['', 'All profiles'],
+              ['mapped', 'Documented behavior'],
+              ['File encryption for impact', 'File encryption'],
+              ['Recovery disruption', 'Recovery disruption'],
+              ['Information theft', 'Information theft'],
+              ['Credential theft', 'Credential theft'],
+              ['Data destruction', 'Data destruction'],
+              ['Banking threats', 'Banking threats'],
+              ['Remote access', 'Remote access'],
+              ['Botnet', 'Botnets'],
+              ['Android threats', 'Android threats'],
+              ['Backdoor', 'Backdoors'],
+              ['Phishing', 'Phishing'],
+              ['Resource abuse', 'Resource abuse'],
+              ['MITRE ATT&CK', 'MITRE ATT&CK'],
+              ['MISP Galaxy', 'MISP Galaxy'],
+            ]
+          : [
+              ['', 'All issues'],
+              ['ransomware', 'Ransomware use'],
+            ]
   const total = r?.total || 0
   const issue = section === 'issues'
   return (
@@ -355,7 +513,15 @@ function Reader({ db }: { db: Snapshot }) {
             <Search size={15} />
             <input
               aria-label="Search catalog"
-              placeholder={issue ? 'CVE, product or vendor…' : 'Search names or tags…'}
+              placeholder={
+                issue
+                  ? 'CVE, product or vendor…'
+                  : section === 'ransomware'
+                    ? 'Name, note or extension…'
+                    : section === 'malware'
+                      ? 'Name, behavior or ID…'
+                      : 'Search names or tags…'
+              }
               value={input}
               maxLength={130}
               onChange={(e) => write(e.target.value)}
@@ -387,12 +553,32 @@ function Reader({ db }: { db: Snapshot }) {
             <span>
               {section === 'families' ? 'File formats' : issue ? 'Vendor & product' : 'Also known as'}
             </span>
-            <span>{section === 'families' ? 'Common behaviors' : issue ? 'Ransomware use' : 'Source'}</span>
-            <span>{section === 'families' ? 'Hashes' : issue ? 'Date added' : 'Platforms'}</span>
+            <span>
+              {section === 'families'
+                ? 'Common behaviors'
+                : issue
+                  ? 'Ransomware use'
+                  : section === 'ransomware'
+                    ? 'Note filenames'
+                    : 'Source'}
+            </span>
+            <span>
+              {section === 'families'
+                ? 'Hashes'
+                : issue
+                  ? 'Date added'
+                  : section === 'ransomware'
+                    ? 'Extensions'
+                    : 'Platforms'}
+            </span>
             <span />
           </div>
           {r.records.map((v, i) => (
-            <button className="ref-line ref-item" key={v.id || v.name + i} onClick={() => select(v)}>
+            <button
+              className="ref-line ref-item"
+              key={v.source + (v.id || v.name) + i}
+              onClick={() => select(v)}
+            >
               <span className="ref-name">
                 {section === 'families' ? (
                   <Bug size={16} />
@@ -423,12 +609,20 @@ function Reader({ db }: { db: Snapshot }) {
                   ) : (
                     'Unknown'
                   )
+                ) : section === 'ransomware' ? (
+                  v.notes?.join(', ') || '—'
                 ) : (
                   v.source
                 )}
               </span>
               <span className={section === 'families' ? 'ref-values' : ''}>
-                {v.count ? count(v.count) : issue ? v.updated : v.platforms?.join(', ') || '—'}
+                {v.count
+                  ? count(v.count)
+                  : issue
+                    ? v.updated
+                    : section === 'ransomware'
+                      ? v.extensions?.join(', ') || '—'
+                      : v.platforms?.join(' · ') || '—'}
               </span>
               <ChevronRight size={15} />
             </button>
@@ -471,10 +665,10 @@ export function LibraryPage({ initial }: { initial: Params }) {
     <div className="vertical library-page">
       <div className="summary">
         <InfoCard
-          title="Malware hashes"
+          title="File fingerprints"
           number={count(db.files)}
           icon={<Fingerprint />}
-          detail="SHA-256 fingerprints"
+          detail="Malware & research indicators"
         />
         <InfoCard
           title="Risky domains"
@@ -550,8 +744,8 @@ export function LibraryPage({ initial }: { initial: Params }) {
       </div>
       <Reader db={db} />
       <div className="library-foot">
-        <Database size={14} /> Snapshot {db.snapshot} · File and name catalogs are reference data.{' '}
-        <FileLock2 size={14} /> Lookups use the local index.
+        <Database size={14} /> Base {db.snapshot} · Research {db.research.snapshot} · Names are reference
+        data. <FileLock2 size={14} /> Lookups use the local index.
       </div>
       {sources && <Sources db={db} close={() => open(false)} />}
     </div>

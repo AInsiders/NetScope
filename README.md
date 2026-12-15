@@ -1,4 +1,4 @@
-# NetScope Desktop 1.2.2
+# NetScope Desktop 1.2.3
 
 A private Windows x64 evaluation build for defensive network monitoring. Read [Getting started](packaging/windows/desktop-start.txt) before installing. This build is unsigned. Use it on an authorized test system and verify the MSI against the release manifest.
 
@@ -13,6 +13,12 @@ Install the machine-wide MSI with Windows administrator approval. Start NetScope
 - **IDS logs** accepts supported local Snort and Suricata output. No IDS engine, capture driver, remote administration agent, background service or demo launcher is installed.
 
 The in-process WebView2 handler checks a fresh renderer session on each protected API request. The lock uses Argon2id, a random salt, a machine-level verifier and delayed retries. Private files use authenticated encryption plus Windows account protection. The lock cannot prevent Windows administrators from managing the PC, or a user from ending their own process. Closing NetScope stops protection and sharing. Keep antivirus, Windows Firewall and operating system updates enabled.
+
+## Checking apps and teaching the AI
+
+Select **Check app** on a current connection or **Threat library → Check file**. The local model can flag Windows programs that have no matching fingerprint. **AI learning → Check network apps automatically** is optional and initially off. It reads verified local files up to 256 MiB as their connections are observed. Warnings require review. Keep Windows antivirus enabled.
+
+**Looks normal** and **Looks suspicious** teach a pattern without changing access or closing a warning. Open **AI learning** to withdraw a recent lesson or review what the model has learned. For behavior, ransom-note names and file extensions, use **Threat library**. Read [how learning and detection work](docs/LOCAL-DETECTION.md) for measured results, storage limits and missed threats.
 
 ## Approving future connections
 

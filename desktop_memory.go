@@ -130,7 +130,7 @@ func (d *desktopShield) restoreProfile(data []byte) error {
 	var p localProfile
 	bad := errors.New("cannot verify this user's protection and learning profile")
 	if len(data) > maxProfileBytes || json.Unmarshal(data, &p) != nil || p.Version != 1 || len(p.Salt) != 32 || p.Model == nil || p.Model.Weights == nil || p.Model.Services == nil || p.Model.Peers == nil || p.Model.Preferences == nil ||
-		len(p.Approvals) > maxApprovals || len(p.Decisions) > 20000 || len(p.Examples) > 20000 || len(p.Threats) > maxRemembered || len(p.Model.Peers) > 40000 || len(p.Model.Services) > 8192 {
+		len(p.Approvals) > maxApprovals || len(p.Decisions) > 20000 || len(p.Examples) > 20000 || len(p.Threats) > maxRemembered || len(p.Model.Peers) > peerWorkingSet || len(p.Model.Services) > serviceWorkingSet || len(p.Model.Weights) > featureWorkingSet || !p.Model.Coaching.valid() {
 		return bad
 	}
 	switch p.Settings.Sensitivity {

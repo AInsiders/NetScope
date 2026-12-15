@@ -47,7 +47,10 @@ function Sensitivity() {
     <div className="control">
       <div>
         <span>Detection sensitivity</span>
-        <p>Higher sensitivity flags less pronounced changes for review.</p>
+        <p>
+          High sensitivity also flags weaker patterns in unfamiliar Windows programs. Expect more false
+          alarms.
+        </p>
       </div>
       <Select
         label="Detection sensitivity"
@@ -67,7 +70,7 @@ function Rewind() {
       onClick={() =>
         confirm({
           title: 'Reset learning history?',
-          text: 'This removes the baseline, training examples, preferences, model weights and rewards. It keeps your blacklist, whitelist, traffic, review statuses, rules and settings.',
+          text: 'This removes the baseline, pattern lessons, training examples, preferences, model weights and rewards. It keeps your blacklist, whitelist, traffic, review statuses, rules and settings.',
           button: 'Reset learning',
           danger: true,
           action: async () => {
@@ -95,8 +98,8 @@ function Scorecard({ report: r }: { report: Report }) {
     >
       <div className="section-body">
         <p className="note">
-          Each prediction is recorded before your decision. A match earns +1 and a mismatch earns −1. Setting
-          changes are scored separately.
+          Each list review compares your decision to the original prediction. A match earns +1 and a mismatch
+          earns −1. Setting changes are scored separately.
         </p>
         <div className="reward-track">
           {Array.from({ length: 40 }, (_, i) => {
@@ -154,22 +157,124 @@ function Scorecard({ report: r }: { report: Report }) {
 }
 const preferenceValue = (config: Config, k: keyof Config) =>
   typeof config[k] === 'boolean' ? (config[k] ? 'on' : 'off') : String(config[k])
+function ContinuousLearning({ report }: { report: Report }) {
+  const { confirm, refresh, notify, system: s } = useApp()
+  const [rows, show] = useState(5)
+  const h = report.adaptive
+  const undo = (id: number, name: string) =>
+    confirm({
+      title: 'Undo this pattern lesson?',
+      text:
+        name +
+        ' will be recalculated without this rating. Your access rules and the original alert stay unchanged.',
+      button: 'Undo lesson',
+      action: async () => {
+        await api('coach', { action: 'undo', id })
+        refresh()
+        notify('Pattern lesson withdrawn')
+      },
+    })
+  const on = s.config.ai && s.config.learning && s.config.capture
+  return (
+    <Panel
+      title="Continuous learning"
+      aside={
+        <span className={on ? 'accent small' : 'muted small'}>
+          {on ? 'Learning on this PC' : 'Baseline paused'}
+        </span>
+      }
+    >
+      <div className="continuous-learning">
+        <div className="learning-counters">
+          <div>
+            <strong>{count(h.learned)}</strong>
+            <span>Flows summarized by the new baseline</span>
+          </div>
+          <div>
+            <strong>{count(h.trainedRates)}</strong>
+            <span>Connection rates learned</span>
+          </div>
+          <div>
+            <strong>{count(h.retired + h.replaced)}</strong>
+            <span>Old entries rotated out</span>
+          </div>
+          <div>
+            <strong>{count(h.lessons)}</strong>
+            <span>Pattern lessons</span>
+          </div>
+        </div>
+        <p>
+          NetScope checks for sudden bursts, regular check-ins and apps reaching several devices at once. A
+          pattern alone can raise an alert. Only your protection rules and verified evidence can trigger a
+          block.
+        </p>
+        <details>
+          <summary>How learning continues</summary>
+          <p>
+            Recent connections update the baseline. Older details make room for new ones while summary counts
+            and learned rates remain. NetScope learns a rate after 25 active minutes for that type of traffic.
+            Unusual bursts are kept out of the rate baseline.
+          </p>
+          <p>
+            Open a connection and choose <b>Teach the AI without changing access</b>. Matching your rating
+            earns +1 and a mismatch earns −1. Later feedback gradually outweighs older feedback. Automated
+            actions never count as your approval.
+          </p>
+          <p>
+            The latest 100 pattern lessons can be undone individually. Older lessons become summary counts and
+            weights without app names or addresses. Reset learning clears both. Mark safe and Confirm threat
+            create separate decisions you can change in Decision lists.
+          </p>
+        </details>
+        {!h.lessons && (
+          <button className="inline-action" onClick={() => go('traffic')}>
+            Review a connection <ArrowRight size={14} />
+          </button>
+        )}
+      </div>
+      {h.recent.length > 0 && (
+        <div className="list-body">
+          {h.recent.slice(0, rows).map((l) => (
+            <div className="list-row" key={l.id}>
+              <div>
+                <strong>{l.name}</strong>
+                <p>
+                  {dateTime(l.ts)} · {l.choice === 'safe' ? 'Looks normal' : 'Looks suspicious'} ·{' '}
+                  {l.reward > 0 ? '+1' : '−1'} reward
+                </p>
+              </div>
+              <button className="button" onClick={() => undo(l.id, l.name)}>
+                Undo lesson
+              </button>
+            </div>
+          ))}
+          {h.recent.length > 5 && (
+            <button className="text-btn inset" onClick={() => show(rows >= h.recent.length ? 5 : rows + 10)}>
+              {rows >= h.recent.length ? 'Show fewer' : 'Show more lessons'}
+            </button>
+          )}
+        </div>
+      )}
+    </Panel>
+  )
+}
+
 export function EnginePage() {
   const { system: s, revision, confirm, refresh, notify, overview: o, change } = useApp()
   const { value: r, error } = useData<Report>('learning', revision, 10000)
   const decisions = r?.decisions || 0
   const [allLabels, setAll] = useState(false)
-  const forget = (key: string) =>
+  const forget = (key: string, ts: number) =>
     confirm({
-      title: 'Remove this exact label?',
+      title: 'Withdraw this decision and its lesson?',
       text:
-        'The exact exception for ' +
+        'Remove ' +
         key +
-        ' will be removed from your decision lists. Past rewards and weights are kept. To retract the training example too, remove it through Decision lists.',
-      button: 'Remove label',
+        ' from your decision lists and recalculate learning without this example. Alerts and temporary blocks that depended on it will close.',
+      button: 'Withdraw decision',
       action: async () => {
-        await api('forget', { key })
-        notify('Label removed')
+        await api('list', { key, choice: 'remove', ts })
+        notify('Decision and lesson withdrawn')
         refresh()
       },
     })
@@ -180,7 +285,11 @@ export function EnginePage() {
           title="Baseline samples"
           number={count(s.samples)}
           icon={<Activity />}
-          detail={s.config.learning && s.config.ai ? 'Learning from local flows' : 'Baseline paused'}
+          detail={
+            s.config.learning && s.config.ai && s.config.capture
+              ? 'Learning from local flows'
+              : 'Baseline paused'
+          }
         />
         <InfoCard
           title="Known patterns"
@@ -221,10 +330,27 @@ export function EnginePage() {
             name="feedback"
             description="Learn from safe and threat labels and your control preferences."
           />
+          <Control
+            name="appChecks"
+            description={
+              <>
+                {s.config.capture && s.config.programs && s.config.ai && s.config.intel
+                  ? 'Check verified local programs as they connect, up to 256 MiB each. Review only.'
+                  : 'Requires monitoring, app identification, database matching and AI detection.'}
+                {(s.config.appChecks || s.desktop.filesChecked > 0 || s.desktop.filesSkipped > 0) && (
+                  <span className="app-check-counts">
+                    {count(s.desktop.filesChecked)} checked · {count(s.desktop.fileWarnings)} warnings ·{' '}
+                    {count(s.desktop.filesSkipped)} skipped this session
+                  </span>
+                )}
+              </>
+            }
+          />
           <Sensitivity />
         </Panel>
         {r && <Scorecard report={r} />}
       </div>
+      {r?.adaptive && <ContinuousLearning report={r} />}
       <Panel title="Learned preferences" aside={<SlidersHorizontal className="muted" size={18} />}>
         {!r?.preferences.length ? (
           <Empty icon={<Lightbulb />} title="No preferences learned yet">
@@ -290,7 +416,7 @@ export function EnginePage() {
                 </div>
                 <div className="inline">
                   <Badge value={l.choice} />
-                  <IconButton label="Remove label" onClick={() => forget(l.key)}>
+                  <IconButton label="Withdraw decision and lesson" onClick={() => forget(l.key, l.ts)}>
                     <Trash2 size={15} />
                   </IconButton>
                 </div>
@@ -572,7 +698,7 @@ export function SettingsPage() {
         </div>
       </Panel>
       <AuditLog />
-      <div className="desktop-version">NetScope Desktop · 1.2.2 · Windows x64</div>
+      <div className="desktop-version">NetScope Desktop · 1.2.3 · Windows x64</div>
     </div>
   )
 }

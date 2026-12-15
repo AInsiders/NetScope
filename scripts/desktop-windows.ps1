@@ -28,10 +28,14 @@ function Confirm-NetScopeTool([string]$Name){
 }
 Push-Location -LiteralPath $source
 try{
+ & python.exe scripts/verify_snapshot.py
+ Confirm-NetScopeTool 'Threat data integrity check'
  Push-Location -LiteralPath 'web'
  try{
   & npm.cmd ci --ignore-scripts --no-fund
   Confirm-NetScopeTool 'npm ci'
+  & node.exe scripts/check-file.mjs
+  Confirm-NetScopeTool 'Local file reader test'
   & npm.cmd run build
   Confirm-NetScopeTool 'React build'
  }finally{Pop-Location}

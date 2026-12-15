@@ -32,6 +32,7 @@ const TestDigest = "ec3cbd9d07d3fe865c92369d68da65990dc23b1d5d8e2d74d695d2e3c20b
 const TestDomain = "risk-check.netscope.invalid"
 
 type Manifest struct {
+	FileModel   FileBenchmark     `json:"fileModel"`
 	Version     int               `json:"version"`
 	Snapshot    string            `json:"snapshot"`
 	Files       int               `json:"files"`
@@ -40,12 +41,16 @@ type Manifest struct {
 	Domains     int               `json:"domains"`
 	Addresses   int               `json:"addresses"`
 	Malware     int               `json:"malware"`
+	Ransomware  int               `json:"ransomware"`
+	Research    ResearchSummary   `json:"research"`
 	Issues      int               `json:"issues"`
 	CISAVersion string            `json:"cisaVersion"`
 	Checksums   map[string]string `json:"checksums,omitempty"`
 }
 
 type File struct {
+	Source   string   `json:"source,omitempty"`
+	Reports  []string `json:"reports,omitempty"`
 	Family   string   `json:"family"`
 	Platform string   `json:"platform"`
 	Tags     []string `json:"tags"`
@@ -53,6 +58,9 @@ type File struct {
 }
 
 type Record struct {
+	Techniques []string `json:"techniques,omitempty"`
+	Notes      []string `json:"notes,omitempty"`
+	Extensions []string `json:"extensions,omitempty"`
 	Name       string   `json:"name"`
 	ID         string   `json:"id,omitempty"`
 	Source     string   `json:"source"`
@@ -68,6 +76,7 @@ type Record struct {
 }
 
 type Library struct {
+	model   *fileForest
 	Info    Manifest
 	Offline *Network
 	catalog struct {
@@ -76,7 +85,9 @@ type Library struct {
 		Malware  []Record `json:"malware"`
 		Issues   []Record `json:"issues"`
 	}
-	CVEs map[string]Record
+	ransomware []Record
+	reports    map[string][]string
+	CVEs       map[string]Record
 }
 
 // Open validates all assets once, including in --self-test and offline replay.
@@ -126,9 +137,15 @@ func open() (*Library, error) {
 	if info.Domains != l.Offline.Domains() || info.Addresses != l.Offline.Addresses() || info.Families != len(l.catalog.Families) || info.Malware != len(l.catalog.Malware) || info.Issues != len(l.catalog.Issues) {
 		return nil, errors.New("threat library record count mismatch")
 	}
-	for _, list := range [][]Record{l.catalog.Families, l.catalog.Malware, l.catalog.Issues} {
+	if err := l.loadFileModel(modelReport, modelBlob); err != nil {
+		return nil, err
+	}
+	if err := l.attachResearch(); err != nil {
+		return nil, err
+	}
+	for _, list := range [][]Record{l.catalog.Families, l.catalog.Malware, l.catalog.Issues, l.ransomware} {
 		for i, r := range list {
-			list[i].search = strings.ToLower(strings.Join([]string{r.Name, r.ID, r.Vendor, r.Product, r.Source, strings.Join(r.Aliases, " "), strings.Join(r.Tags, " "), strings.Join(r.Platforms, " ")}, " "))
+			list[i].search = strings.ToLower(strings.Join([]string{r.Name, r.ID, r.Vendor, r.Product, r.Source, strings.Join(r.Aliases, " "), strings.Join(r.Tags, " "), strings.Join(r.Platforms, " "), strings.Join(r.Techniques, " "), strings.Join(r.Notes, " "), strings.Join(r.Extensions, " ")}, " "))
 			if r.Vendor != "" {
 				l.CVEs[r.ID] = r
 			}
@@ -169,8 +186,11 @@ func (l *Library) FindFile(hash string) (File, bool) {
 		return File{}, false
 	}
 	k := string(raw)
-	pos := sort.Search(l.Info.Files, func(i int) bool { return digests[i*recordBytes:i*recordBytes+32] >= k }) * recordBytes
+	pos := sort.Search(len(digests)/recordBytes, func(i int) bool { return digests[i*recordBytes:i*recordBytes+32] >= k }) * recordBytes
 	if pos >= len(digests) || digests[pos:pos+32] != k {
+		if reports := l.reports[k]; len(reports) > 0 {
+			return File{Source: "ESET", Platform: "Research", Reports: reports}, true
+		}
 		return File{}, false
 	}
 	return l.catalog.Labels[labelAt(pos)], true
@@ -178,7 +198,7 @@ func (l *Library) FindFile(hash string) (File, bool) {
 
 // VerifySearch exercises distributed index entries, separately from test data.
 func (l *Library) VerifySearch() bool {
-	for _, i := range []int{0, l.Info.Files / 2, l.Info.Files - 1} {
+	for _, i := range []int{0, len(digests) / recordBytes / 2, len(digests)/recordBytes - 1} {
 		x := i * recordBytes
 		f, ok := l.FindFile(hex.EncodeToString([]byte(digests[x : x+32])))
 		if !ok || f.Test || f.Platform == "" {
@@ -200,6 +220,8 @@ func (l *Library) Search(section, filter, query string, offset, limit int) (Page
 	case "", "families":
 	case "malware":
 		list = l.catalog.Malware
+	case "ransomware":
+		list = l.ransomware
 	case "issues":
 		list = l.catalog.Issues
 	default:
@@ -211,7 +233,7 @@ func (l *Library) Search(section, filter, query string, offset, limit int) (Page
 	words := strings.Fields(strings.ToLower(query))
 next:
 	for _, r := range list {
-		if filter != "" && r.Source != filter && !contains(r.Platforms, filter) && !(filter == "ransomware" && r.Ransomware) {
+		if filter != "" && r.Source != filter && !contains(r.Platforms, filter) && !contains(r.Tags, filter) && !(filter == "with notes" && len(r.Notes) > 0) && !(filter == "with extensions" && len(r.Extensions) > 0) && !(filter == "mapped" && len(r.Techniques) > 0) && !(filter == "ransomware" && r.Ransomware) {
 			continue
 		}
 		for _, w := range words {

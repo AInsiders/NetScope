@@ -1,4 +1,4 @@
-NetScope Desktop 1.2.2  |  Windows x64
+NetScope Desktop 1.2.3  |  Windows x64
 Private evaluation build, unsigned
 
 Install and unlock
@@ -44,6 +44,29 @@ provides them. A cached hostname or port is a clue, not proof of content.
 Use the IDS logs page to import or follow supported Snort or Suricata logs.
 Monitoring alone checks the TCP table every two seconds. This can miss
 very short connections.
+
+Check a program or teach a pattern
+----------------------------------
+Select Check app in a current connection to check the program on disk.
+In Threat library, use Check file to choose a file yourself. In Ransomware,
+search for a note filename or unusual extension. Use Malware profiles to
+look up reported behavior. A name or extension alone cannot identify an
+infection. If your files are unexpectedly becoming unreadable, isolate the
+affected PC from the network and contact support. Keep backups separate.
+
+AI learning > Check network apps automatically is optional and starts off.
+It checks verified local files up to 256 MiB when connections are seen.
+Checks can be skipped. The file model looks for patterns in supported
+Windows programs with no fingerprint match. High sensitivity warns more
+often and makes more mistakes on legitimate files. See Data sources.txt
+for historical test results. No warning deletes a file or blocks an app
+by itself. Keep unfamiliar files closed and use updated antivirus.
+
+Use Looks normal or Looks suspicious to teach priority without changing
+access or closing an alert. Open AI learning to undo a recent lesson.
+The latest 100 lessons can be undone separately. Older feedback becomes
+a compact summary. New lessons for that pattern gradually outweigh old
+ones. The file classifier itself changes only with an app update.
 
 Use automatic protection
 ------------------------
@@ -187,7 +210,7 @@ the IP you are looking up. Registration and routing do not identify a person.
 When enabled, network updates download full HaGeZi IP and hostname lists
 from GitHub over HTTPS. No connection list is submitted. Matching uses the
 local copy. Network lists older than 72 hours are review-only. The file
-hash library and known-issue catalog are snapshots.
+model, hash library and known-issue catalog are snapshots.
 
 Maintenance
 -----------

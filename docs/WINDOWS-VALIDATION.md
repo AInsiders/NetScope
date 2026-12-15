@@ -17,6 +17,14 @@ Use two authorized, isolated Windows x64 test PCs. Before wider distribution, si
 - Replace a list with a newer verified fixture and confirm that delisted evidence retires. Leave separate IDS evidence and manual confirmations intact. A failed or stale update must not retire alerts.
 - Upgrade a test 1.2.0 machine and verify that existing access, learning, approved apps and history survive. Use disposable fixtures and do not export private activity.
 
+## Continuous learning and local file checks
+
+- Exercise new profiles past capacity with synthetic traffic. Confirm recently active entries and long-term totals survive. Confirm the active-minute baseline does not learn a flagged surge. Verify paused monitoring clears partial windows.
+- With isolated test records, rate a pattern twice. The second vote must fail. Undo the first, inspect the priority of another similar record and confirm the original alert and access rules were unaffected. Repeat after a restart, after 100 further reviews, with feedback disabled and after a reset.
+- Upgrade a disposable 1.2.2 profile and check its decision lists, learning, approvals, preferences, history and lock. Confirm automatic app checks start off. Test opt-in on a lab machine, turn it off during a read and check that no late warning appears.
+- Use synthetic headers, damaged fixtures and a benign local program. Check both 32-bit and 64-bit readers. For a replaced, unsupported, inaccessible, remote or oversized program, verify that no unwarranted result is presented. Verify that no file is started, submitted to an external service, quarantined or used to generate a network rule.
+- Search for a reported note filename, a behavior reference and a vulnerability associated with ransomware. Verify the distinction between reference material, an exact match and a model warning. Review the historical false-alarm and missed-detection results in [the model guide](LOCAL-DETECTION.md).
+
 ## Evidence and privacy
 
 - Use known local test applications for long and short TCP connections, UDP replies, loopback and controlled inbound activity. Compare the observed direction, program path, PID, timestamps and endpoint counters with independent test records.

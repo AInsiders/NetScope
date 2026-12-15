@@ -167,7 +167,7 @@ func (d *desktopShield) eventBatch(signals []networkSignal, gen uint64) {
 			}
 			d.groupAlert(&e)
 			if cfg.AI {
-				a.model.Policy.recommend(&e)
+				a.model.recommend(&e)
 			}
 			a.mu.Unlock()
 			e.Verdict = "blocked"

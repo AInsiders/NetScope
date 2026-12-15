@@ -127,6 +127,9 @@ export function Control({
           busy ||
           s.desktop.starting ||
           ((name === 'capture' || name === 'programs') && s.config.autoBlock) ||
+          (name === 'appChecks' &&
+            !s.config.appChecks &&
+            !(s.config.capture && s.config.programs && s.config.ai && s.config.intel)) ||
           (name === 'autoBlock' &&
             !s.config.autoBlock &&
             (!s.config.capture || !s.config.programs || !!s.desktop.saveIssue)) ||

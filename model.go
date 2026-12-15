@@ -52,6 +52,11 @@ type Model struct {
 	Reviews     int64                  `json:"reviews"`
 	fan         map[string]*burst
 	lastPrune   int64
+	History     continuity `json:"history"`
+	Replaced    int64      `json:"replaced"`
+	Coaching    coaching   `json:"coaching"`
+	minutes     [roleCount]minuteFlow
+	behaviors   behaviorWindows
 }
 
 type burst struct {
@@ -100,6 +105,9 @@ func features(e Event) []string {
 			list[0] = "name:" + e.Domain
 		}
 	}
+	if patternIndex(e) >= 0 {
+		list = append(list, "behavior:"+e.Signature)
+	}
 	return list
 }
 func (m *Model) probability(e Event) float64 {
@@ -114,11 +122,9 @@ func (m *Model) train(e Event, choice string) {
 	if choice == "threat" {
 		y = 1
 	}
+	m.refreshWeights()
 	diff := y - m.probability(e)
 	for _, f := range features(e) {
-		if _, ok := m.Weights[f]; !ok && len(m.Weights) >= 20000 {
-			continue
-		}
 		rate := .14
 		if strings.HasPrefix(f, "peer:") || strings.HasPrefix(f, "host:") || strings.HasPrefix(f, "name:") {
 			rate = .9
@@ -132,15 +138,12 @@ func (m *Model) observe(e Event) {
 	p := m.Services[s]
 	value := math.Log1p(float64(e.Bytes))
 	p.add(value, e.TS, e.Packets > 0)
-	if len(m.Services) < 8192 || p.N > 1 {
-		m.Services[s] = p
-	}
+	m.keep(m.Services, s, p, serviceWorkingSet)
 	k := m.bucket(contextKey(e))
 	peer := m.Peers[k]
 	peer.add(value, e.TS, e.Packets > 0)
-	if len(m.Peers) < 40000 || peer.N > 1 {
-		m.Peers[k] = peer
-	}
+	m.keep(m.Peers, k, peer, peerWorkingSet)
+	m.History.Counts[serviceRole(e)]++
 	m.Samples++
 }
 
@@ -148,11 +151,13 @@ func (m *Model) prune(before int64) {
 	for k, v := range m.Peers {
 		if v.Last < before {
 			delete(m.Peers, k)
+			m.History.Retired++
 		}
 	}
 	for k, v := range m.Services {
 		if v.Last < before {
 			delete(m.Services, k)
+			m.History.Retired++
 		}
 	}
 }
@@ -244,9 +249,22 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 			b.ports[e.DPort] = true
 		}
 		if len(b.ports) >= map[string]int{"low": 28, "balanced": 16, "high": 10}[s.Sensitivity] {
+			e.Signature = portSweep
 			mark(e, 81, "Unusual port activity", fmt.Sprintf("This peer contacted %d distinct local service ports within one minute.", len(b.ports)))
 			return
 		}
+	}
+	// Keep soft behavior evidence independent of learned novelty. Repeated
+	// signals do not become normal samples or silence other sensor sources.
+	suspect := m.behavior(e, s)
+	if e.Severity != "" {
+		return
+	}
+	if m.rateSignal(e, s, serviceRole(*e)) {
+		suspect = true
+	}
+	if e.Severity != "" {
+		return
 	}
 	baseline := *e
 	if e.udpReply {
@@ -306,7 +324,7 @@ func (m *Model) assess(e *Event, s Settings, choice string) {
 	}
 	e.Score = max(score, 0)
 	e.Origin = "Capture"
-	if s.Learning && !e.udpReply {
+	if s.Learning && !e.udpReply && !suspect && !e.TimeInferred {
 		m.observe(*e)
 	}
 }

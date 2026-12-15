@@ -1108,6 +1108,75 @@ function ProtectionReason({ event }: { event: Flow }) {
   )
 }
 
+function PatternFeedback({ event: e }: { event: Flow }) {
+  const { system: s, refresh, notify } = useApp()
+  const [row, set] = useState<{ id: number; name: string; reward: number; choice: string }>()
+  const [working, wait] = useState(false)
+  const [error, fail] = useState('')
+  const teach = async (choice: string) => {
+    if (working) return
+    wait(true)
+    fail('')
+    try {
+      if (row) {
+        await api('coach', { action: 'undo', id: row.id })
+        set(undefined)
+        notify('Pattern lesson withdrawn')
+      } else {
+        set(await api('coach', { action: 'teach', id: e.id, choice }))
+      }
+      refresh()
+    } catch (ex) {
+      fail(message(ex))
+    } finally {
+      wait(false)
+    }
+  }
+  if (
+    !s.config.ai ||
+    !s.config.feedback ||
+    e.match ||
+    e.sha256 ||
+    e.list ||
+    !e.advice ||
+    !['AI', 'Capture', 'Socket'].includes(e.origin) ||
+    !['inbound', 'outbound'].includes(e.direction) ||
+    !['', 'pending'].includes(e.review) ||
+    ['blocked', 'matched'].includes(e.verdict)
+  )
+    return null
+  return (
+    <details className="coach-details">
+      <summary>Teach the AI without changing access</summary>
+      <p>
+        Adjust how NetScope ranks similar connections. This keeps your alerts, allow list and blocks
+        unchanged.
+      </p>
+      {row ? (
+        <div className="coach-result" role="status">
+          <span>
+            <strong>{row.name}</strong> · {row.choice === 'safe' ? 'Looks normal' : 'Looks suspicious'} ·{' '}
+            {row.reward > 0 ? '+1' : '−1'} reward
+          </span>
+          <button className="inline-action" disabled={working} onClick={() => teach('')}>
+            Undo lesson
+          </button>
+        </div>
+      ) : (
+        <div className="review-options">
+          <button className="button" disabled={working} onClick={() => teach('safe')}>
+            Looks normal
+          </button>
+          <button className="button" disabled={working} onClick={() => teach('threat')}>
+            Looks suspicious
+          </button>
+        </div>
+      )}
+      {error && <ErrorBox>{error}</ErrorBox>}
+    </details>
+  )
+}
+
 export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => void }) {
   const { system: s, notify, refresh, confirm } = useApp()
   const [saving, wait] = useState(false)
@@ -1272,7 +1341,7 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
             </>
           )}
           <Info label="Interface">{e.iface}</Info>
-          {e.signature && <Info label="Signature">{e.signature}</Info>}
+          {e.signature && <Info label={e.origin === 'AI' ? 'Pattern ID' : 'Signature'}>{e.signature}</Info>}
           <Info label="Risk score">{e.score} / 100</Info>
         </div>
         {actionable && (
@@ -1366,6 +1435,7 @@ export function FlowDrawer({ event: e, onClose }: { event: Flow; onClose: () => 
                       Confirm threat
                     </button>
                   </div>
+                  <PatternFeedback key={e.id} event={current} />
                   {(reviewed === 'pending' || (!reviewed && e.verdict === 'blocked')) && (
                     <div>
                       <button className="text-btn" onClick={() => review('reviewed')} disabled={saving}>

@@ -135,6 +135,9 @@ func (m threatMemory) entry() protectionEntry {
 }
 
 type desktopState struct {
+	FilesChecked  uint64            `json:"filesChecked"`
+	FileWarnings  uint64            `json:"fileWarnings"`
+	FilesSkipped  uint64            `json:"filesSkipped"`
 	DeviceMode    string            `json:"deviceMode,omitempty"`
 	PairRequests  int               `json:"pairRequests,omitempty"`
 	History       historyStatus     `json:"history"`
@@ -168,6 +171,7 @@ type activeFilter struct {
 	reason       string
 }
 type desktopShield struct {
+	appJobs                     programJobs
 	devices                     *deviceCenter
 	udpPorts                    func() ([]socketEntry, error)
 	context                     atomic.Pointer[networkContext]
@@ -218,6 +222,7 @@ func attachDesktop(a *App) *desktopShield {
 	d := &desktopShield{app: a, approved: make(map[string]approval), memory: make(map[applicationFilter]threatMemory), active: make(map[applicationFilter]activeFilter),
 		first: make(map[applicationFilter]firstSighting), snoozed: make(map[applicationFilter]bool), observed: make(map[int64]applicationFilter),
 		snapshot: func() (snapshot, error) { return readNetwork("") }, capture: newDesktopInputs()}
+	d.appJobs.init()
 	a.desktop = d
 	a.mu.Lock()
 	a.sys.FirewallName = "Windows protection off"
@@ -490,12 +495,16 @@ func (d *desktopShield) onConnections(events []Event, initial bool, now int64) {
 	d.metrics.record(events)
 	a.ops.Lock()
 	defer a.ops.Unlock()
-	if d.closed || !a.settings().Capture {
+	cfg := a.settings()
+	if d.closed || !cfg.Capture {
 		return
 	}
 	for _, e := range events {
 		if e.Interface != "TCP table" && e.Interface != "Windows events" {
 			continue
+		}
+		if appCheckEnabled(cfg) {
+			d.queueApp(e, now)
 		}
 		d.state.Checked++
 		if e.Transport == "UDP" {

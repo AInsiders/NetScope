@@ -11,7 +11,7 @@ import (
 // A disjoint LinUCB contextual bandit. Only the action the user actually saw
 // receives a reward. Exploration changes review order, never enforcement.
 // The inverse regularized Gram matrix is updated with Sherman–Morrison.
-const dim = 22
+const dim = 27
 
 type vector [dim]float64
 type arm struct {
@@ -63,7 +63,32 @@ func (a *arm) value(x vector) float64 {
 	v := a.project(x)
 	return dot(v, a.B) + .22*math.Sqrt(math.Max(0, dot(v, x)))
 }
+
+// Gradual forgetting keeps new observations influential after years of
+// reviews. Discount past statistics while restoring the regularization
+// term. A simple inverse scale alone would destabilize unused dimensions.
+func (a *arm) fade() {
+	const keep = .94
+	for i := range a.Inv {
+		a.B[i] *= keep
+		for j := range a.Inv[i] {
+			a.Inv[i][j] /= keep
+		}
+	}
+	for k := range a.Inv {
+		v := a.Inv[k]
+		factor := 3 * (1 - keep) / (1 + 3*(1-keep)*v[k])
+		for i := range a.Inv {
+			for j := range a.Inv[i] {
+				a.Inv[i][j] -= factor * v[i] * v[j]
+			}
+		}
+	}
+}
 func (a *arm) update(x vector, reward float64) {
+	if a.N > 0 && a.N%128 == 0 {
+		a.fade()
+	}
 	if a.N == 0 {
 		for i := 0; i < dim; i++ {
 			a.Inv[i][i] = 1.0 / 3
@@ -87,7 +112,7 @@ func bit(b bool) float64 {
 }
 func eventContext(e Event) vector {
 	phase := float64(time.UnixMilli(e.TS).Hour()) / 24 * 2 * math.Pi
-	return vector{
+	x := vector{
 		1, float64(e.Score)/50 - 1, bit(e.Direction == "outbound"), bit(e.Origin == "AI"),
 		bit(e.Origin == "Snort" || e.Origin == "Suricata"), bit(e.Origin == "Indicators"),
 		bit(e.Domain != ""), bit(e.Transport == "UDP"), bit(e.Port == 443 || e.Port == 80),
@@ -96,6 +121,10 @@ func eventContext(e Event) vector {
 		bit(e.Severity == "critical"), bit(e.Severity == ""), .25 * math.Sin(phase), .25 * math.Cos(phase),
 		bit(e.FileHash != ""), bit(e.Match == "domain"), bit(e.Match == "ip"), bit(e.Direction == "local"),
 	}
+	if k := patternIndex(e); k >= 0 {
+		x[22+k] = 1
+	}
+	return x
 }
 
 type Reward struct {
@@ -202,11 +231,12 @@ type Suggestion struct {
 	Last   int64  `json:"last"`
 }
 type Report struct {
-	Decisions   int          `json:"decisions"`
-	Correct     int          `json:"correct"`
-	Recent      []Reward     `json:"recent"`
-	Preferences []Suggestion `json:"preferences"`
-	Labels      []Label      `json:"labels"`
+	Decisions   int           `json:"decisions"`
+	Correct     int           `json:"correct"`
+	Recent      []Reward      `json:"recent"`
+	Preferences []Suggestion  `json:"preferences"`
+	Labels      []Label       `json:"labels"`
+	Adaptive    learningStats `json:"adaptive"`
 }
 
 func (a *App) report() Report {
@@ -215,6 +245,7 @@ func (a *App) report() Report {
 	m := a.model
 	p := m.Policy
 	r := Report{Decisions: p.Urgent.N + p.Routine.N, Correct: p.Correct, Recent: append([]Reward{}, p.Recent...), Preferences: []Suggestion{}, Labels: []Label{}}
+	r.Adaptive = m.learningStats()
 	x := preferenceContext(time.Now(), a.sys.Config)
 	for k, v := range m.Preferences {
 		best := -math.MaxFloat64
@@ -274,7 +305,7 @@ func (a *App) resetLearning() error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec("DELETE FROM labels; DELETE FROM examples; UPDATE decisions SET trained=0"); err != nil {
+	if _, err := tx.Exec("DELETE FROM labels; DELETE FROM examples; DELETE FROM taught; UPDATE decisions SET trained=0"); err != nil {
 		return err
 	}
 	if _, err := tx.Exec("DELETE FROM prefs WHERE key IN ('model','preLists')"); err != nil {

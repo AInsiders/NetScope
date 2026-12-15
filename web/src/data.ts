@@ -55,6 +55,7 @@ export type Config = {
   intel: boolean
   refresh: boolean
   downloads: boolean
+  appChecks: boolean
   programs: boolean
   capture: boolean
   ai: boolean
@@ -81,6 +82,9 @@ export type ProtectionEntry = {
 }
 export type Approval = { id: string; title: string; description: string; app: boolean; image?: string }
 export type Desktop = {
+  filesChecked: number
+  fileWarnings: number
+  filesSkipped: number
   deviceMode?: string
   pairRequests?: number
   history: {
@@ -183,7 +187,23 @@ export type Actions = {
   rules: Rule[]
   activity: { ts: number; message: string }[]
 }
+export type PatternLesson = {
+  id: number
+  ts: number
+  name: string
+  choice: string
+  advice: string
+  reward: number
+}
 export type Report = {
+  adaptive: {
+    retired: number
+    replaced: number
+    learned: number
+    trainedRates: number
+    lessons: number
+    recent: PatternLesson[]
+  }
   decisions: number
   correct: number
   recent: { ts: number; predicted: string; choice: string; reward: number }[]
@@ -203,6 +223,7 @@ export const titles: Record<keyof Config, string> = {
   intel: 'Database matching',
   refresh: 'Network list updates',
   downloads: 'Download checks',
+  appChecks: 'Check network apps automatically',
   programs: 'Identify applications',
   capture: 'Monitoring',
   ai: 'AI detection',

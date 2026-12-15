@@ -167,7 +167,7 @@ export function DecisionPage({ initial }: { initial: Params }) {
         ? ' Its feedback will be withdrawn and the review model recalculated.'
         : s.config.feedback
           ? ' The corrected choice will replace the original reward.'
-          : ' Training is paused. The current model will be kept.'
+          : ' Feedback is paused. The old lesson will be withdrawn without training on the new choice.'
     confirm({
       title: remove ? 'Remove decision?' : 'Move to ' + listName(to).toLowerCase() + '?',
       text: identify(d).target + ' · ' + effect,

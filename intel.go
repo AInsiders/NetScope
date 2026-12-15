@@ -31,13 +31,31 @@ func (a *App) libraryInfo() LibraryInfo {
 }
 
 type Lookup struct {
-	Key    string `json:"key"`
-	Found  bool   `json:"found"`
-	Title  string `json:"title"`
-	Source string `json:"source"`
-	Detail string `json:"detail"`
-	Choice string `json:"choice"`
-	Test   bool   `json:"test"`
+	Assessment *threatdb.FileAssessment `json:"assessment,omitempty"`
+	Key        string                   `json:"key"`
+	Found      bool                     `json:"found"`
+	Title      string                   `json:"title"`
+	Source     string                   `json:"source"`
+	Detail     string                   `json:"detail"`
+	Choice     string                   `json:"choice"`
+	Test       bool                     `json:"test"`
+}
+
+func (a *App) checkSummary(target string, shape []float64) (Lookup, error) {
+	result, err := a.checkTarget(target)
+	if err != nil || shape == nil {
+		return result, err
+	}
+	if !strings.HasPrefix(result.Key, "sha256 ") {
+		return Lookup{}, errors.New("a Windows file summary needs a SHA-256 fingerprint")
+	}
+	// An exact match must never be downgraded by the statistical check.
+	cfg := a.settings()
+	if result.Found || !cfg.AI {
+		return result, nil
+	}
+	result.Assessment, err = a.library.AssessWindowsFile(shape, cfg.Sensitivity == "high")
+	return result, err
 }
 
 func (a *App) checkTarget(raw string) (Lookup, error) {
@@ -57,6 +75,9 @@ func (a *App) checkTarget(raw string) (Lookup, error) {
 			result.Found, result.Test = true, f.Test
 			result.Title, result.Detail = fileDescription(f)
 			result.Source = "EMBER2024"
+			if f.Source != "" {
+				result.Source = f.Source
+			}
 		}
 	case "domain":
 		if host, ok := n.FindDomain(v); ok {
@@ -95,13 +116,25 @@ func fileDescription(f threatdb.File) (string, string) {
 	if f.Test {
 		return "Harmless test fingerprint", "This local test checks the same SHA-256 lookup path used for downloaded files and IDS file metadata."
 	}
+	if f.Source == "ESET" {
+		return "Published file indicator", "Exact SHA-256 match in ESET research (" + strings.Join(f.Reports, ", ") + "). A report may include tools with legitimate uses. Keep the file closed and verify it with your antivirus. This match alone cannot block a connection."
+	}
 	title := "Known malware fingerprint"
+	for _, tag := range f.Tags {
+		if tag == "ransom" {
+			title = "Ransomware-tagged file fingerprint"
+			break
+		}
+	}
 	if f.Family != "" {
 		title += " · " + f.Family
 	}
 	detail := "Exact SHA-256 match in EMBER2024 · " + f.Platform
 	if len(f.Tags) > 0 {
 		detail += " · " + strings.Join(f.Tags, ", ")
+	}
+	if strings.HasPrefix(title, "Ransomware") {
+		return title, detail + ". Keep the file closed. If files are unexpectedly changing or a ransom note appears, isolate the affected device and contact your support team."
 	}
 	return title, detail + ". Keep the file closed and verify it with your antivirus."
 }
@@ -156,6 +189,8 @@ func (a *App) inspect(e *Event, packet bool) blockSignal {
 			match, score = "sha256", 99
 			if f.Test {
 				match, score = "test", 60
+			} else if f.Source == "ESET" {
+				score = 80
 			} else if e.Origin == "Suricata" {
 				candidate = blockSignal{"sha256 " + e.FileHash, "IDS file hash matched EMBER2024", true}
 			}
@@ -190,6 +225,9 @@ func (a *App) inspect(e *Event, packet bool) blockSignal {
 						match = "cve"
 					}
 					details = strings.TrimSpace(details + " CISA KEV lists " + record.ID + " for " + record.Vendor + " " + record.Product + ". Check the affected version and vendor updates.")
+					if record.Ransomware {
+						details += " CISA reports its use in ransomware campaigns. This alert alone does not prove encryption or infection."
+					}
 					break
 				}
 			}
