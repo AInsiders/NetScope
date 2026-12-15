@@ -185,6 +185,9 @@ type desktopShield struct {
 	store                       func([]byte) error
 	alert                       func(string, string)
 	chooseProgram               func() (string, error)
+	pickingProgram              bool
+	pickedProgram               chosenExecutable
+	approvalLabels              map[string]allowedItem
 	approved                    map[string]approval
 	session                     shieldSession
 	state                       desktopState
@@ -620,11 +623,8 @@ func (d *desktopShield) disconnect(issue string, disable bool) {
 	clear(d.first)
 	d.missedBefore = d.state.Health.Missed
 	d.buffersBefore = d.state.Health.Buffers
-	d.state.Strict = false
-	d.state.TrialUntil = 0
-	d.state.StrictMode = ""
+	d.clearRestrictions()
 	d.state.Health.Live = false
-	d.state.Health.Strict = false
 	d.state.Health.DropReports = false
 	d.state.Message = ""
 	d.state.MessageType = ""
@@ -719,9 +719,6 @@ func (d *desktopShield) action(ctx context.Context, op, id string) error {
 	if op == "enable" {
 		return d.start(ctx)
 	}
-	if op == "choose-app" {
-		return d.selectProgram()
-	}
 	a := d.app
 	a.ops.Lock()
 	defer a.ops.Unlock()
@@ -729,8 +726,8 @@ func (d *desktopShield) action(ctx context.Context, op, id string) error {
 		return errors.New("wait for Windows to finish the protection request")
 	}
 	switch op {
-	case "restrict-inbound", "restrict-both", "release-restrictions", "keep", "remove-approval", "approve-event", "approve-app":
-		return d.access(op, id)
+	case "restrict-inbound", "restrict-both", "release-restrictions", "keep":
+		return d.access(op)
 	case "pause":
 		d.disconnect("", true)
 		a.audit("Protection paused · released all session rules")

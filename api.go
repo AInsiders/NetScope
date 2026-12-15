@@ -209,7 +209,7 @@ func (a *App) handler(key string) http.Handler {
 }
 func (a *App) post(w http.ResponseWriter, r *http.Request) {
 	maxSize := int64(8192)
-	if r.URL.Path == "/api/family" || r.URL.Path == "/api/home" {
+	if r.URL.Path == "/api/family" || r.URL.Path == "/api/home" || r.URL.Path == "/api/approvals" {
 		maxSize = 64 << 10
 	}
 	if r.URL.Path == "/api/ids/import" {
@@ -289,9 +289,13 @@ func (a *App) post(w http.ResponseWriter, r *http.Request) {
 		} else {
 			err = a.desktop.showSource(r.Context(), p.ID)
 		}
+	case "/api/approvals":
+		result, err = a.desktop.approvalBatch(r.Context(), b)
 	case "/api/desktop":
 		if a.desktop == nil || !p.Confirm {
 			err = errors.New("confirm this action in the Windows app")
+		} else if p.Action == "choose-app" {
+			result, err = a.desktop.selectProgram()
 		} else {
 			err = a.desktop.action(r.Context(), p.Action, p.Key)
 		}

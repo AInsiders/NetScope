@@ -572,7 +572,7 @@ export function SettingsPage() {
         </div>
       </Panel>
       <AuditLog />
-      <div className="desktop-version">NetScope Desktop · 1.2.1 · Windows x64</div>
+      <div className="desktop-version">NetScope Desktop · 1.2.2 · Windows x64</div>
     </div>
   )
 }
@@ -683,9 +683,21 @@ export function HelpPage() {
       </Guide>
       <Guide title="Only allow approved connections" icon={<ListChecks />}>
         <p>
-          Approve an installed app or one observed endpoint, then choose incoming only or both directions. App
-          approvals apply to the selected executable path. Endpoint approvals cover the specified remote
-          address, service and direction across apps. Other Windows policies still apply.
+          In Traffic log, check one or more rows. The checkbox by Time selects the page. You can extend the
+          selection across pages, up to 500 records. New traffic keeps arriving while the table is paused.
+          Choose Approve connections or Approve entire apps, review the matches and confirm.
+        </p>
+        <p>
+          A connection approval covers the same remote IP, direction, TCP or UDP and service port across apps.
+          For incoming requests this is the port on this PC. An entire app covers all addresses and ports at
+          that exact file path, including any replacement at that location. You can also check several rows in
+          Applications or use Choose app for an installed executable.
+        </p>
+        <p>
+          In Protection, search the saved list and remove any selections you no longer want. Up to 256
+          approvals are saved on this PC. They apply automatically in the directions you restrict. Changes
+          take effect immediately after a trial has been confirmed. Saving an approval leaves an inactive
+          switch off. Threat blocks, device pauses and other Windows policies still apply.
         </p>
         <p>
           Use Preview impact to compare the current TCP table with your approvals without changing access.

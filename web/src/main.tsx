@@ -424,7 +424,7 @@ function Screen({ initial }: { initial: Record<string, string> }) {
     case 'ids':
       return <IDSPage />
     case 'firewall':
-      return <ProtectionPage focusActive={initial.focus === 'active'} />
+      return <ProtectionPage focus={initial.focus} />
     case 'ai':
       return <EnginePage />
     case 'settings':

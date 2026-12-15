@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   Activity,
   AppWindow,
@@ -8,21 +8,17 @@ import {
   BrainCircuit,
   ChevronRight,
   Clock3,
-  FilePlus2,
   FolderSearch,
   History,
   Info as InfoIcon,
-  ListChecks,
   LockKeyhole,
   MonitorCheck,
-  RadioTower,
   RotateCcw,
   Search,
   Shield,
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
-  Trash2,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -34,12 +30,19 @@ import {
   message,
   useApp,
   useData,
-  type Flow,
   type ProtectionEntry,
   type Actions,
 } from './data'
 import { Empty, ErrorBox, IconButton, Info, Modal, Panel, Spinner, Toggle } from './ui'
 import { ConnectionSource } from './source'
+import {
+  ApproveApp,
+  ApprovalSelection,
+  ChooseApp,
+  SavedApprovals,
+  SelectBox,
+  useSelection,
+} from './approvals'
 
 function useGuard() {
   const { notify, refresh } = useApp()
@@ -82,8 +85,23 @@ function RestrictionNotice() {
   const now = useNow()
   const { action, pending } = useGuard()
   const trial = d.trialUntil > 0
+  const notice = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const banner = notice.current
+    const page = banner?.closest<HTMLElement>('.page-wrap')
+    if (!banner || !page) return
+    // Leave room for the sticky protection notice even when it wraps.
+    const measure = () => page.style.setProperty('--approval-top', banner.offsetHeight + 12 + 'px')
+    const observer = new ResizeObserver(measure)
+    measure()
+    observer.observe(banner)
+    return () => {
+      observer.disconnect()
+      page.style.removeProperty('--approval-top')
+    }
+  }, [])
   return (
-    <div className="lock-notice" role="alert">
+    <div ref={notice} className="lock-notice" role="alert">
       <LockKeyhole size={20} />
       <div>
         <strong>
@@ -201,65 +219,6 @@ export function ProtectionBar() {
         ) : (
           <button className="button" disabled={busy} onClick={() => change({ autoBlock: false })}>
             <ShieldOff size={15} /> Pause protection
-          </button>
-        )}
-      </div>
-    </section>
-  )
-}
-
-export function ApprovalButtons({ e }: { e: Flow }) {
-  const { system: s, confirm } = useApp()
-  const { pending, action } = useGuard()
-  if (
-    !['Windows events', 'TCP table', 'Windows firewall'].includes(e.iface) ||
-    !e.remote ||
-    !e.port ||
-    !['TCP', 'UDP'].includes(e.transport)
-  )
-    return null
-  function approve(app: boolean) {
-    confirm({
-      title: app ? 'Approve this application?' : 'Approve this connection?',
-      text: app
-        ? 'Allow ' +
-          e.program +
-          ' at its current executable path for any remote address and service in approved-only mode. The app must still be running so Windows can check its identity.'
-        : 'Allow ' +
-          e.direction +
-          ' ' +
-          e.transport +
-          ' on service port ' +
-          e.port +
-          ' with ' +
-          e.remote +
-          ' for all apps in approved-only mode. This does not mark the address safe.',
-      button: 'Add approval',
-      action: async () =>
-        action(
-          app ? 'approve-app' : 'approve-event',
-          String(e.id),
-          'Added to Protection · Approved connections',
-        ),
-    })
-  }
-  return (
-    <section className="approval-drawer">
-      <h3>Approved-only access</h3>
-      <p>
-        {s.desktop.strict
-          ? 'Turn off restrictions before editing approvals.'
-          : 'Choose what can connect if you turn on approved-only mode. Automatic threat checks still apply.'}
-      </p>
-      <div className="button-group">
-        <button className="button" disabled={pending || s.desktop.strict} onClick={() => approve(false)}>
-          <ListChecks size={15} />
-          Approve connection
-        </button>
-        {e.pid > 4 && e.program && (
-          <button className="button" disabled={pending || s.desktop.strict} onClick={() => approve(true)}>
-            <AppWindow size={15} />
-            Approve app
           </button>
         )}
       </div>
@@ -439,47 +398,18 @@ function AccessList() {
           mode={mode}
         />
       )}
-      <div className="approval-title">
-        <strong>Approved · {count(d.approvals.length)}</strong>
-        <button disabled={pending || d.strict} className="button" onClick={() => action('choose-app')}>
-          <FilePlus2 size={15} />
-          Choose app
-        </button>
-      </div>
-      <div className="approval-list">
-        {!d.approvals.length ? (
-          <div className="empty-approved">
-            <AppWindow size={21} />
-            <span>Choose an installed app or approve a connection in the traffic log.</span>
-          </div>
-        ) : (
-          d.approvals.map((a) => (
-            <div key={a.id} className="approval-row">
-              {a.app ? <AppWindow size={17} /> : <RadioTower size={17} />}
-              <div>
-                <strong>{a.title}</strong>
-                <small title={a.description}>{a.description}</small>
-              </div>
-              <IconButton
-                label={'Remove approval for ' + a.title}
-                disabled={pending || d.strict}
-                onClick={() => action('remove-approval', a.id, 'Approval removed')}
-              >
-                <Trash2 size={16} />
-              </IconButton>
-            </div>
-          ))
-        )}
-      </div>
+      <SavedApprovals pending={pending} />
       <div className="panel-foot">
         <span>
-          {d.strict
-            ? 'Turn off restrictions before editing.'
-            : !s.config.autoBlock
-              ? 'Enable protection to use this switch.'
-              : !n
-                ? 'Add a matching approval first.'
-                : 'Starts with a 30-second trial.'}
+          {d.trialUntil
+            ? 'Finish the trial before editing.'
+            : d.strict
+              ? 'Confirmed changes apply immediately.'
+              : !s.config.autoBlock
+                ? 'Enable protection to use this switch.'
+                : !n
+                  ? 'Add a matching approval first.'
+                  : 'Starts with a 30-second trial.'}
         </span>
         <button className="inline-action" onClick={() => go('traffic', { window: '0' })}>
           Traffic log <ArrowRight size={14} />
@@ -713,10 +643,11 @@ function ProtectionHistory() {
     </Panel>
   )
 }
-export function ProtectionPage({ focusActive = false }: { focusActive?: boolean }) {
+export function ProtectionPage({ focus }: { focus?: string }) {
   useEffect(() => {
-    if (focusActive) document.querySelector('.history-card')?.scrollIntoView({ block: 'start' })
-  }, [focusActive])
+    if (focus === 'active') document.querySelector('.history-card')?.scrollIntoView({ block: 'start' })
+    if (focus === 'approvals') document.getElementById('approval-list')?.scrollIntoView({ block: 'center' })
+  }, [focus])
   const { system: s } = useApp()
   const d = s.desktop
   return (
@@ -783,6 +714,7 @@ type Program = {
   image?: string
   folder?: string
   eventId?: number
+  approvalId?: number
   inbound: number
   outbound: number
   peers: number
@@ -816,6 +748,13 @@ export function AppsPage() {
         .includes(search.trim().toLowerCase()),
   )
   const most = Math.max(1, ...shown.map((p) => p.inbound + p.outbound))
+  const pick = useSelection<Program>((p) => p.image || String(p.approvalId))
+  const eligible = shown.filter((p) => p.approvalId && s.config.programs)
+  const checkedCount = pick.marked(eligible)
+  const approvedImages = new Set(s.desktop.approvals.filter((v) => v.app && v.image).map((v) => v.image))
+  useEffect(() => {
+    pick.clear()
+  }, [span, mode, search, s.config.programs])
   return (
     <div className="vertical">
       {!s.config.programs && (
@@ -854,6 +793,15 @@ export function AppsPage() {
             />
           </label>
         </div>
+        {s.config.programs &&
+          (pick.selected.length ? (
+            <ApprovalSelection apps ids={pick.selected.map((p) => p.approvalId!)} clear={pick.clear} />
+          ) : (
+            <div className="selection-hint">
+              <span>Check apps to approve all future connections at their verified paths.</span>
+              <ChooseApp inline />
+            </div>
+          ))}
         {error ? (
           <ErrorBox>{error}</ErrorBox>
         ) : loading && !list ? (
@@ -867,7 +815,20 @@ export function AppsPage() {
             <table>
               <thead>
                 <tr>
-                  <th>Application</th>
+                  <th>
+                    <div className="selection-time">
+                      {s.config.programs && (
+                        <SelectBox
+                          label="Select all eligible apps shown"
+                          disabled={loading || !eligible.length}
+                          checked={!!eligible.length && checkedCount === eligible.length}
+                          partial={checkedCount > 0}
+                          onChange={(v) => pick.toggle(eligible, v)}
+                        />
+                      )}
+                      Application
+                    </div>
+                  </th>
                   <th>Records</th>
                   <th>Peers</th>
                   <th>Incoming</th>
@@ -879,9 +840,28 @@ export function AppsPage() {
               </thead>
               <tbody>
                 {shown.map((p) => (
-                  <tr key={p.program + '-' + (p.image || '')} onClick={() => traffic(p)}>
+                  <tr
+                    key={p.program + '-' + (p.image || '')}
+                    className={pick.has(p) ? 'batch-marked' : undefined}
+                    onClick={() => traffic(p)}
+                  >
                     <td>
                       <div className="application-entry">
+                        {s.config.programs && (
+                          <SelectBox
+                            label={
+                              'Select app ' + (p.program || 'Unidentified') + ' · ' + (p.folder || 'No path')
+                            }
+                            checked={pick.has(p)}
+                            disabled={loading || !p.approvalId}
+                            hint={
+                              p.approvalId
+                                ? 'Select ' + p.program + ' at ' + p.folder
+                                : 'No verifiable running app record. Use Choose an installed app.'
+                            }
+                            onChange={(v) => pick.toggle([p], v)}
+                          />
+                        )}
                         <button
                           className="app-name"
                           title={s.config.programs ? p.folder : undefined}
@@ -900,6 +880,14 @@ export function AppsPage() {
                           </span>
                           <ChevronRight size={13} />
                         </button>
+                        {!!p.approvalId && s.config.programs && (
+                          <ApproveApp
+                            iconOnly
+                            approved={approvedImages.has(p.image)}
+                            id={p.approvalId}
+                            name={p.program + ' · ' + (p.folder || '')}
+                          />
+                        )}
                         {!!p.eventId && s.config.programs && (
                           <IconButton
                             className="app-location"
@@ -951,9 +939,18 @@ export function AppsPage() {
           eyebrow={'Latest activity · ' + dateTime(selected.last)}
           onClose={() => select(undefined)}
           footer={
-            <button className="button primary" onClick={() => traffic(selected)}>
-              View traffic <ArrowRight size={16} />
-            </button>
+            <>
+              {!!selected.approvalId && s.config.programs && (
+                <ApproveApp
+                  id={selected.approvalId}
+                  name={selected.program}
+                  approved={approvedImages.has(selected.image)}
+                />
+              )}
+              <button className="button primary" onClick={() => traffic(selected)}>
+                View traffic <ArrowRight size={16} />
+              </button>
+            </>
           }
         >
           <ConnectionSource key={selected.eventId} id={selected.eventId} />

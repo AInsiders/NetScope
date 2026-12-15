@@ -1,7 +1,15 @@
 import { ExplainConnection, OpenPorts, observedName } from './insights'
-import { ApprovalButtons } from './protection'
+import {
+  approvalLimit,
+  ApprovalButtons,
+  ApprovalSelection,
+  SelectBox,
+  selectable,
+  selectableApp,
+  useSelection,
+} from './approvals'
 import { ConnectionSource } from './source'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -417,7 +425,7 @@ export function Traffic({
   const [exporting, download] = useState(false)
   const [page, setPage] = useState(0)
   const [limit, setLimit] = useState(compact ? 8 : 25)
-  const [freeze, pause] = useState<{ until: number; maxId: number } | null>(null)
+  const [freeze, pause] = useState<{ until: number; maxId: number; automatic?: boolean } | null>(null)
   const [historical, include] = useState(!compact && !alerts && initial.history === '1')
   const [period, setPeriod] = useState<string | undefined>(
     !compact &&
@@ -442,8 +450,87 @@ export function Traffic({
   const path = 'events?' + query + '&limit=' + limit + '&offset=' + page * limit
   const { value: data, error, loading } = useData<Records>(path, revision, freeze ? 0 : 3000)
   const rowCount = data?.total || 0
+  const allowSelection =
+    !compact && !system.replay && (scope === 'traffic' || scope === 'alerts' || scope === 'ai')
+  const canPick = (e: Flow) => selectable(e) || (system.config.programs && selectableApp(e))
+  const possible = allowSelection ? (data?.events || []).filter(canPick) : []
+  const pick = useSelection<Flow>(
+    (e) => String(e.id),
+    () => {
+      if (data && !freeze) pause({ until: data.at, maxId: data.maxId, automatic: true })
+    },
+  )
+  const marked = pick.marked(possible)
+  const selected = pick.selected
+  const [expanding, showProgress] = useState(false)
+  const across = useRef<AbortController | null>(null)
+  const selectionKey = selected.map((e) => e.id).join(',')
+  useEffect(() => {
+    showProgress(false)
+    return () => across.current?.abort()
+  }, [path, selectionKey, revision])
+  // Pin every page to the same session snapshot. Never use a filter itself
+  // as a rule. The user still reviews a concrete set of event IDs.
+  const totalToCheck = Math.min(approvalLimit, rowCount)
+  const expand =
+    !historical &&
+    freeze &&
+    !loading &&
+    possible.length > 0 &&
+    marked === possible.length &&
+    selected.length === possible.length &&
+    rowCount > limit &&
+    (rowCount <= approvalLimit || page === 0)
+  async function selectAcrossPages() {
+    if (!expand || expanding) return
+    const request = new AbortController()
+    across.current = request
+    showProgress(true)
+    try {
+      const pages = await Promise.all(
+        Array.from({ length: Math.ceil(totalToCheck / 200) }, (_, i) =>
+          api<Records>(
+            'events?' + query + '&limit=' + Math.min(200, totalToCheck - i * 200) + '&offset=' + i * 200,
+            undefined,
+            request.signal,
+          ),
+        ),
+      )
+      if (request.signal.aborted) return
+      const all = pages.flatMap((p) => p.events)
+      const ids = new Set(all.map((e) => e.id))
+      if (
+        pages.some((p) => p.total !== rowCount) ||
+        ids.size !== totalToCheck ||
+        selected.some((e) => !ids.has(e.id))
+      ) {
+        throw new Error('The records changed. Clear the selection and try again.')
+      }
+      const eligible = all.filter(canPick)
+      pick.toggle(eligible, true)
+      if (eligible.length !== all.length)
+        notify(
+          count(all.length - eligible.length) +
+            ' records could not be selected. Only eligible records from this PC are included.',
+        )
+    } catch (e) {
+      if (!request.signal.aborted) notify(message(e), true)
+    } finally {
+      if (!request.signal.aborted) showProgress(false)
+    }
+  }
+  useEffect(() => {
+    if (freeze?.automatic && !selected.length) {
+      setPage(0)
+      pause(null)
+    }
+  }, [freeze, selected.length])
+  useEffect(() => {
+    pick.clear()
+  }, [span, range, historical, scope, system.config.programs])
   const keys = activeKeys(filters).filter((k) => k !== 'review' || !review)
   const update = (p: Params) => {
+    pick.clear()
     setPage(0)
     setFilters(p)
     pause(null)
@@ -465,6 +552,7 @@ export function Traffic({
   }
   const togglePause = () => {
     if (freeze) {
+      pick.clear()
       setPage(0)
       pause(null)
     } else if (data) pause({ until: data.at, maxId: data.maxId })
@@ -510,7 +598,7 @@ export function Traffic({
           >
             {freeze ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
           </IconButton>
-          {freeze && <span className="paused">Paused</span>}
+          {freeze && <span className="paused">{selected.length ? 'Table paused' : 'Paused'}</span>}
         </div>
         <div className="record-options">
           <label className="search">
@@ -635,6 +723,36 @@ export function Traffic({
           </div>
         </div>
       )}
+      {allowSelection &&
+        (selected.length > 0 ? (
+          <ApprovalSelection
+            ids={selected.map((e) => e.id)}
+            clear={pick.clear}
+            expanding={expanding}
+            expand={
+              expand
+                ? {
+                    label:
+                      rowCount <= approvalLimit
+                        ? 'Select across all ' + count(rowCount) + ' records'
+                        : 'Select from first ' + count(approvalLimit),
+                    run: selectAcrossPages,
+                  }
+                : undefined
+            }
+            canApproveApps={selected.some(selectableApp)}
+            canApproveConnections={selected.some(selectable)}
+          />
+        ) : (
+          scope === 'traffic' && (
+            <div className="selection-hint">
+              <span>Select rows to approve future connections or entire apps.</span>
+              <button className="inline-action" onClick={() => go('firewall', { focus: 'approvals' })}>
+                Saved approvals <ArrowRight size={14} />
+              </button>
+            </div>
+          )
+        ))}
       {review && filters.review === 'open' && (
         <div className="archive-note">
           Pending and confirmed alerts for this period. History includes closed reports and grouped copies.
@@ -709,9 +827,20 @@ export function Traffic({
             <thead>
               <tr>
                 <th>
-                  <button onClick={() => sort('oldest')}>
-                    Time {filters.sort === 'oldest' ? <ArrowUp /> : <ArrowDown />}
-                  </button>
+                  <div className="selection-time">
+                    {allowSelection && (
+                      <SelectBox
+                        label="Select eligible records on this page"
+                        disabled={loading || !possible.length}
+                        checked={!!possible.length && marked === possible.length}
+                        partial={marked > 0}
+                        onChange={(v) => pick.toggle(possible, v)}
+                      />
+                    )}
+                    <button onClick={() => sort('oldest')}>
+                      Time {filters.sort === 'oldest' ? <ArrowUp /> : <ArrowDown />}
+                    </button>
+                  </div>
                 </th>
                 {alerts ? (
                   <>
@@ -740,20 +869,44 @@ export function Traffic({
               {data.events.map((e) => (
                 <tr
                   key={e.id}
+                  className={pick.has(e) ? 'batch-marked' : undefined}
                   tabIndex={0}
                   onClick={() => rowOpen(e)}
                   onKeyDown={(ev) => {
-                    if (ev.key === 'Enter') rowOpen(e)
+                    if (ev.target === ev.currentTarget && ev.key === 'Enter') rowOpen(e)
                   }}
                 >
                   <td className="stamp" title={dateTime(e.ts)}>
-                    {time(e.ts)}
-                    {e.id < 0 && <small className="saved-row">Saved</small>}
-                    {!compact && (
-                      <small>
-                        {new Date(e.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </small>
-                    )}
+                    <div className="selection-time">
+                      {allowSelection && (
+                        <SelectBox
+                          label={
+                            'Select record ' + e.id + (e.program ? ' · ' + e.program : '') + ' · ' + e.remote
+                          }
+                          hint={
+                            canPick(e)
+                              ? selectable(e)
+                                ? 'Select this connection'
+                                : 'Select for whole-app approval only'
+                              : e.id < 0
+                                ? 'Saved records are read-only'
+                                : 'Only live connections from this PC can be approved'
+                          }
+                          disabled={loading || !canPick(e)}
+                          checked={pick.has(e)}
+                          onChange={(v) => pick.toggle([e], v)}
+                        />
+                      )}
+                      <div>
+                        {time(e.ts)}
+                        {e.id < 0 && <small className="saved-row">Saved</small>}
+                        {!compact && (
+                          <small>
+                            {new Date(e.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </small>
+                        )}
+                      </div>
+                    </div>
                   </td>
                   {alerts ? (
                     <>

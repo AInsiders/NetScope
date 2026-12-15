@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
- <Product Id="BEFA55FE-F799-4961-8F8D-503916CBBDFD" UpgradeCode="6CDA7E3E-B431-4F4E-A81F-ED58254FF14F"
-          Name="NetScope" Manufacturer="NetScope" Language="1033" Version="1.2.1">
+ <Product Id="142E2013-5FAC-4DAF-ABD4-F8257D96162B" UpgradeCode="6CDA7E3E-B431-4F4E-A81F-ED58254FF14F"
+          Name="NetScope" Manufacturer="NetScope" Language="1033" Version="1.2.2">
   <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" InstallPrivileges="elevated" Description="NetScope Desktop for Windows x64"/>
   <Condition Message="Install NetScope for all users on 64-bit Windows.">Installed OR (VersionNT64 AND ALLUSERS = "1")</Condition>
   <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of NetScope is already installed."/>

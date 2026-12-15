@@ -206,7 +206,7 @@ func TestDesktopRestrictedModeSafety(t *testing.T) {
 	if g.mode != "inbound" || !d.state.Strict || d.state.TrialUntil < time.Now().Add(25*time.Second).UnixMilli() {
 		t.Fatal("missing recovery trial")
 	}
-	if err := d.action(ctx, "remove-approval", (approval{Application: sampleOwner}).id()); err == nil {
+	if _, err := submitApprovals(d, approvalRequest{Kind: "remove", Remove: []string{(approval{Application: sampleOwner}).id()}}); err == nil {
 		t.Fatal("approval changed while restricted")
 	}
 	if err := d.action(ctx, "keep", ""); err != nil || !g.keep || d.state.TrialUntil != 0 {

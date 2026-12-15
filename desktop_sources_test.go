@@ -83,7 +83,7 @@ func TestDesktopSourceLifetimeAndPrivacy(t *testing.T) {
 	if d.observedIdentity(loaded) != "" || d.observedIdentity(e) != "" {
 		t.Fatal("same-millisecond PID reuse")
 	}
-	if err = d.access("approve-app", id); err == nil || len(d.approved) != 0 {
+	if out, err := submitApprovals(d, approvalRequest{Kind: "apps", Events: []int64{e.ID}}); err != nil || out.Skipped != 1 || out.Changes != 0 || len(d.approved) != 0 {
 		t.Fatal("approval for new process")
 	}
 	live.Path = otherFile

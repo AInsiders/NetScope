@@ -79,7 +79,7 @@ export type ProtectionEntry = {
   since: number
   until: number
 }
-export type Approval = { id: string; title: string; description: string; app: boolean }
+export type Approval = { id: string; title: string; description: string; app: boolean; image?: string }
 export type Desktop = {
   deviceMode?: string
   pairRequests?: number

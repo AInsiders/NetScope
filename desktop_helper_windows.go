@@ -121,6 +121,8 @@ func runShieldHelper(id, pidText string) error {
 			err = w.remove(request.Filter)
 		case "restrictions":
 			err = w.restrict(request.Mode, request.Items)
+		case "replace-approvals":
+			err = w.replaceApprovals(request.Mode, request.Items)
 		case "managed":
 			err = w.setManaged(request.Managed, time.Now())
 		case "keep":

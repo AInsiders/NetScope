@@ -5,16 +5,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"maps"
 	"net/netip"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
 )
 
-const maxApprovals = 80
+const maxApprovals = 256
 const trialDuration = 30 * time.Second
 
 type approval struct {
@@ -51,42 +50,18 @@ type allowedItem struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	App         bool   `json:"app"`
+	Image       string `json:"image,omitempty"`
 }
 
 func (d *desktopShield) items() []allowedItem {
 	list := make([]allowedItem, 0, len(d.approved))
-	for id, v := range d.approved {
-		row := allowedItem{ID: id, App: v.Application != ""}
-		if row.App {
-			row.Title = v.Application[strings.LastIndexByte(v.Application, '\\')+1:]
-			row.Description = v.Application
-		} else {
-			row.Title = v.Address.String()
-			row.Description = fmt.Sprintf("%s · %s/%d · all apps", v.Direction, v.Protocol, v.Port)
-		}
-		list = append(list, row)
+	for _, v := range d.approved {
+		list = append(list, d.approvalLabel(v))
 	}
 	sort.Slice(list, func(i, j int) bool {
 		return list[i].Title < list[j].Title || list[i].Title == list[j].Title && list[i].ID < list[j].ID
 	})
 	return list
-}
-func (d *desktopShield) selectProgram() error {
-	// This dialog returns a local executable name. The selected program is
-	// never run. Only a native OS-derived identity can be added as an app.
-	if d.chooseProgram == nil {
-		return errors.New("Windows file picker unavailable")
-	}
-	app, err := d.chooseProgram()
-	if err != nil || app == "" {
-		return err
-	}
-	d.app.ops.Lock()
-	defer d.app.ops.Unlock()
-	if d.closed || d.state.Strict || d.state.Starting {
-		return errors.New("turn off restrictions before editing approvals")
-	}
-	return d.addApproval(approval{Application: app})
 }
 func (d *desktopShield) addApproval(v approval) error {
 	if !v.valid() {
@@ -95,16 +70,17 @@ func (d *desktopShield) addApproval(v approval) error {
 	if _, ok := d.approved[v.id()]; ok {
 		return errors.New("already approved")
 	}
-	if len(d.approved) >= maxApprovals {
-		return errors.New("remove an unused approval first")
-	}
-	d.approved[v.id()] = v
-	d.dirty = true
-	d.save()
-	d.publish()
-	d.app.audit("Added an approval for restricted mode")
-	return nil
+	next := maps.Clone(d.approved)
+	next[v.id()] = v
+	return d.commitApprovals(next, "Added an approval for restricted mode")
 }
+func (d *desktopShield) clearRestrictions() {
+	d.state.Strict = false
+	d.state.TrialUntil = 0
+	d.state.StrictMode = ""
+	d.state.Health.Strict = false
+}
+
 func (d *desktopShield) strictOff() error {
 	if d.session != nil {
 		if err := d.session.Restrict("", nil); err != nil {
@@ -112,14 +88,12 @@ func (d *desktopShield) strictOff() error {
 			return err
 		}
 	}
-	d.state.Strict = false
-	d.state.TrialUntil = 0
-	d.state.StrictMode = ""
+	d.clearRestrictions()
 	d.app.audit("Released approved-only restrictions")
 	d.publish()
 	return nil
 }
-func (d *desktopShield) access(op, id string) error {
+func (d *desktopShield) access(op string) error {
 	a := d.app
 	switch op {
 	case "release-restrictions":
@@ -141,15 +115,10 @@ func (d *desktopShield) access(op, id string) error {
 			return errors.New("enable automatic protection first and turn off any existing restrictions")
 		}
 		mode := strings.TrimPrefix(op, "restrict-")
-		items := make([]approval, 0, len(d.approved))
-		for _, v := range d.approved {
-			if !v.valid() {
-				return errors.New("remove invalid approvals before applying restrictions")
-			}
-			if v.Application != "" || v.Direction == "inbound" || mode == "both" {
-				items = append(items, v)
-			}
+		if err := validateApprovals(d.approved, ""); err != nil {
+			return err
 		}
+		items := approvalSet(d.approved, mode)
 		if len(items) == 0 {
 			return errors.New("approve at least one matching app or connection first")
 		}
@@ -163,48 +132,5 @@ func (d *desktopShield) access(op, id string) error {
 		d.publish()
 		return nil
 	}
-	if d.state.Strict {
-		return errors.New("turn off restrictions before editing approvals")
-	}
-	switch op {
-	case "remove-approval":
-		if _, ok := d.approved[id]; !ok {
-			return errors.New("already removed")
-		}
-		delete(d.approved, id)
-		d.dirty = true
-		d.save()
-		d.publish()
-		a.audit("Removed a restricted-mode approval")
-	case "approve-event", "approve-app":
-		n, err := strconv.ParseInt(id, 10, 64)
-		if err != nil || n < 1 {
-			return errors.New("select an observed connection")
-		}
-		e, err := scanEvent(a.db.QueryRow("SELECT id,"+cols+" FROM events WHERE id=?", n))
-		if err != nil || (e.Interface != "Windows events" && e.Interface != "TCP table" && e.Interface != "Windows firewall") {
-			return errors.New("choose a connection from this device")
-		}
-		if ip, parseErr := netip.ParseAddr(e.Remote); parseErr != nil || ip.Unmap().IsLoopback() {
-			return errors.New("choose a non-loopback connection")
-		}
-		if op == "approve-app" {
-			if d.identify == nil || e.PID <= 4 || e.Program == "" {
-				return errors.New("use Choose app to verify this executable")
-			}
-			app := d.observedIdentity(e)
-			if app == "" {
-				return errors.New("that process ended or changed. Use Choose app to verify the executable")
-			}
-			return d.addApproval(approval{Application: app})
-		}
-		peer, err := netip.ParseAddr(e.Remote)
-		if err != nil || e.Port < 1 || e.Port > 65535 {
-			return errors.New("invalid peer or service")
-		}
-		return d.addApproval(approval{Address: peer.Unmap(), Direction: e.Direction, Protocol: e.Transport, Port: uint16(e.Port)})
-	default:
-		return errors.New("unsupported approval action")
-	}
-	return nil
+	return errors.New("unsupported approval action")
 }

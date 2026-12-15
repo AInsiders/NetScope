@@ -1,4 +1,4 @@
-NetScope Desktop 1.2.1  |  Windows x64
+NetScope Desktop 1.2.2  |  Windows x64
 Private evaluation build, unsigned
 
 Install and unlock
@@ -87,11 +87,24 @@ History keeps the original evidence, including past Windows denials.
 
 Restrict access only when needed
 --------------------------------
-In Protection choose installed applications or add approvals from the
-Traffic log. Approving an executable covers its path. Approving a connection
-covers its remote address, direction, transport and service across apps.
-Safe labels and approvals serve different purposes. Other Windows and
-NetScope threat blocks still apply.
+In Traffic log, select rows or use the checkbox by Time to select the page.
+You can extend your selection across pages, up to 500 records. The table
+stays still while monitoring continues. Choose Approve connections for
+the same remote IP, direction, TCP or UDP and service port across apps.
+Incoming matches use this PC's port. A different sender port still matches.
+An IP address can be assigned to a different device later.
+
+Use Approve entire apps to allow all addresses and ports for each exact
+executable path, including Internet access and replacement files there.
+You can also check apps in Applications or use Choose app to browse.
+Review the folders and confirm. Duplicates are combined. Historical records
+and unverified app identities cannot grant app access.
+
+Search the saved list in Protection. Check entries to remove them together.
+NetScope saves up to 256 approvals. They apply automatically in the
+directions you restrict. Saving them leaves an inactive switch off. You can
+edit a running list after confirming the trial. Threat blocks, device pauses
+and other Windows policies still apply. Alerts still need a separate review.
 
 Use Preview impact to compare current TCP connections with approvals.
 Select an app group to inspect traffic. A match needs the exact app path

@@ -245,8 +245,7 @@ func (d *desktopShield) run(ctx context.Context) {
 				d.state.Health = h
 				batch = data
 				if !h.Strict && d.state.Strict {
-					d.state.Strict = false
-					d.state.TrialUntil = 0
+					d.clearRestrictions()
 					d.notice("warning", "Approved-only mode ended. Windows released the restrictions.", time.Now().UnixMilli())
 				}
 			}

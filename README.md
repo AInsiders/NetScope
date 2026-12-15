@@ -1,4 +1,4 @@
-# NetScope Desktop 1.2.1
+# NetScope Desktop 1.2.2
 
 A private Windows x64 evaluation build for defensive network monitoring. Read [Getting started](packaging/windows/desktop-start.txt) before installing. This build is unsigned. Use it on an authorized test system and verify the MSI against the release manifest.
 
@@ -13,6 +13,16 @@ Install the machine-wide MSI with Windows administrator approval. Start NetScope
 - **IDS logs** accepts supported local Snort and Suricata output. No IDS engine, capture driver, remote administration agent, background service or demo launcher is installed.
 
 The in-process WebView2 handler checks a fresh renderer session on each protected API request. The lock uses Argon2id, a random salt, a machine-level verifier and delayed retries. Private files use authenticated encryption plus Windows account protection. The lock cannot prevent Windows administrators from managing the PC, or a user from ending their own process. Closing NetScope stops protection and sharing. Keep antivirus, Windows Firewall and operating system updates enabled.
+
+## Approving future connections
+
+1. In **Traffic log**, check individual rows or use the checkbox next to **Time** to select the page. You can select across pages, up to 500 records. Monitoring continues while the table stays still. Filtering starts a fresh selection.
+2. Choose **Approve connections** for a remote IP, direction, TCP or UDP and service port across apps. For incoming traffic the service port is on this PC. New sender ports still match. An IP can be reassigned to a different device.
+3. For broader access, choose **Approve entire apps**. You can also select apps directly in **Applications** or use **Choose app** for an installed executable. Check the exact folder. All local network and Internet addresses and ports are covered for that path, including a replacement file at that path. Different paths with the same filename stay separate.
+4. Review the list before confirming. Duplicate matches count once. Missing or unverifiable records are skipped. The app checks again on confirmation. Historical records and imported IDS reports cannot grant access.
+5. In **Protection**, search saved permissions, select entries to remove or use **Preview impact** before restricting access. Up to 256 unique permissions are saved locally. You can make changes while the switch is off or after confirming the trial.
+
+**Only allow approved connections** starts off. Saving an approval leaves it off. In **Incoming only** or **Both directions**, future matches pass the approved-only check automatically in the selected directions. Confirmed edits also apply to the running session. During the 30-second trial, finish the trial before editing. Keep at least one applicable permission while the switch is on. Threat blocks, managed pauses and Windows policy remain independent. An approval does not mark an alert safe.
 
 ## Understanding the counters
 

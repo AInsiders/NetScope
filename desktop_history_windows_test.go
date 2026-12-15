@@ -96,7 +96,7 @@ func TestDesktopSavedHistoryProtectionRestoreAndClear(t *testing.T) {
 	if err != nil || info.Path != sampleFile || info.State != "Saved record" {
 		t.Fatal("source restore", err)
 	}
-	if d2.access("approve-app", strconv.FormatInt(e.ID, 10)) == nil {
+	if _, err := submitApprovals(d2, approvalRequest{Kind: "apps", Events: []int64{e.ID}}); err == nil {
 		t.Fatal("historical action")
 	}
 	if err := saveEvents(d2.app.db, []Event{sample}); err != nil {

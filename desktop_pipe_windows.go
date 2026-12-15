@@ -355,6 +355,10 @@ func (c *windowsClient) Restrict(mode string, items []approval) error {
 	_, err := c.send(shieldRequest{Action: "restrictions", Mode: mode, Items: items})
 	return err
 }
+func (c *windowsClient) ReplaceApprovals(mode string, items []approval) error {
+	_, err := c.send(shieldRequest{Action: "replace-approvals", Mode: mode, Items: items})
+	return err
+}
 func (c *windowsClient) Keep() error { _, err := c.send(shieldRequest{Action: "keep"}); return err }
 func (c *windowsClient) Close() error {
 	c.p.close()

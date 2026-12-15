@@ -45,13 +45,16 @@ func (m *Model) bucket(key string) string {
 // Windows block history never enter the profile. Only aggregate baselines
 // and narrowly scoped learning/approval state survive a normal restart.
 func (d *desktopShield) encodeProfile() ([]byte, error) {
+	return d.profileWithApprovals(d.approved)
+}
+func (d *desktopShield) profileWithApprovals(approved map[string]approval) ([]byte, error) {
 	a := d.app
 	p := localProfile{Version: 1, AutoStart: d.wantProtection, FeedChoice: d.feedChoice,
 		ListTime: max(d.listFloor.Load(), a.network.Load().Updated.UnixMilli())}
 	for _, m := range d.memory {
 		p.Threats = append(p.Threats, m)
 	}
-	for _, v := range d.approved {
+	for _, v := range approved {
 		p.Approvals = append(p.Approvals, v)
 	}
 	p.Decisions = a.listDecisions()

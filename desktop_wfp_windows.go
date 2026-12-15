@@ -29,6 +29,9 @@ type windowsShield struct {
 	rules        map[applicationFilter]filterLease
 	recent       []time.Time
 	strict       *wf.Session
+	strictLayer  wf.SublayerID
+	strictMode   string
+	permits      []wf.RuleID
 	trial        time.Time
 	report       *dropReader
 }
@@ -196,6 +199,8 @@ func (w *windowsShield) restrict(mode string, items []approval) error {
 			return err
 		}
 		w.strict = nil
+		w.strictMode = ""
+		w.permits = nil
 		w.trial = time.Time{}
 		return nil
 	}
@@ -229,6 +234,7 @@ func (w *windowsShield) restrict(mode string, items []approval) error {
 	if err = s.AddSublayer(&wf.Sublayer{ID: layer, Name: "NetScope temporary approved-only mode", Weight: 80}); err != nil {
 		return err
 	}
+	var permits []wf.RuleID
 	for _, r := range rules {
 		guid, err := windows.GenerateGUID()
 		if err != nil {
@@ -238,15 +244,81 @@ func (w *windowsShield) restrict(mode string, items []approval) error {
 		if err = s.AddRule(r); err != nil {
 			return err
 		}
+		if r.Action == wf.ActionPermit {
+			permits = append(permits, r.ID)
+		}
 	}
 	if err = tx.Commit(); err != nil {
 		return err
 	}
 	committed = true
 	w.strict = s
+	w.strictMode = mode
+	w.strictLayer = layer
+	w.permits = permits
 	w.trial = time.Now().Add(trialDuration)
 	return nil
 }
+
+// Replacing just the temporary permits leaves every default restriction,
+// independent threat block and other Windows policy in place. Old and new
+// permits are swapped in one WFP transaction on the original session.
+func (w *windowsShield) replaceApprovals(mode string, items []approval) error {
+	if w.strict == nil || mode != w.strictMode || !w.trial.IsZero() || len(w.permits) == 0 {
+		return errors.New("approved-only mode changed. Review the selection again")
+	}
+	rules, err := restrictedRules(mode, items, w.strictLayer)
+	if err != nil {
+		return err
+	}
+	tx, err := w.strict.BeginTransaction()
+	if err != nil {
+		return err
+	}
+	defer tx.Abort()
+	next, err := swapPermits(w.strict, w.permits, rules)
+	if err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	w.permits = next
+	return nil
+}
+
+type approvalRules interface {
+	AddRule(*wf.Rule) error
+	DeleteRule(wf.RuleID) error
+}
+
+func swapPermits(session approvalRules, previous []wf.RuleID, rules []*wf.Rule) ([]wf.RuleID, error) {
+	var next []wf.RuleID
+	for _, r := range rules {
+		if r.Action != wf.ActionPermit {
+			continue
+		}
+		id, err := windows.GenerateGUID()
+		if err != nil {
+			return nil, err
+		}
+		r.ID = wf.RuleID(id)
+		if err = session.AddRule(r); err != nil {
+			return nil, err
+		}
+		next = append(next, r.ID)
+	}
+	if len(next) == 0 {
+		return nil, errors.New("at least one permit is required")
+	}
+	for _, id := range previous {
+		if err := session.DeleteRule(id); err != nil {
+			return nil, err
+		}
+	}
+	return next, nil
+}
+
 func (w *windowsShield) keep() error {
 	if w.strict == nil || w.trial.IsZero() || !time.Now().Before(w.trial) {
 		return errors.New("restriction trial has already ended")

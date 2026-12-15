@@ -33,4 +33,11 @@ Use two authorized, isolated Windows x64 test PCs. Before wider distribution, si
 - On a dedicated test app, check local grant, remote pause, confirmation, release and local revocation. Verify expiry after loss of reachability, process exit and changes to the monitored file. Never test on a remote-access tool, system component or production app.
 - Keep approved-only mode off on production endpoints until a local administrator has tested the 30-second rollback and verified critical business connectivity. Check coexistence with the organization's VPN, endpoint protection and Windows policies. Neither pausing nor releasing a NetScope rule should override existing Windows blocks.
 
+## Bulk approvals
+
+- Use a disposable local test setup with synthetic traffic. Select records on multiple pages and with filters. Check that duplicate service matches are combined, ineligible records are explained, and changing filters clears the selection. Cancel and verify no approvals were added.
+- Check incoming matches with a changing sender port. Check the opposite direction, another address, another service port and TCP versus UDP. Verify that only the intended pattern matches.
+- Select two same-named applications in different folders. Verify the review shows both paths. Test cancellation, expired choices, changed files, reused process IDs, a stopped process and saved history. Reopen and check the saved list, then remove only the filtered entries.
+- In an isolated Windows lab, verify that editing is unavailable during a trial. Check a confirmed session in each direction mode, including an outbound-only edit in incoming mode. Verify that unrelated Windows policy, managed pauses and independent threat rules are unchanged. Check failed updates, storage rollback, loss of the helper and the last applicable approval.
+
 Document Windows and WebView2 versions, the installation scope, expected and observed results, and any gaps. Do not collect private packet data or user credentials in the test report.
