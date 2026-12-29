@@ -1,10 +1,27 @@
-# NetScope 1.1.0
+# NetScope
+
+**Local-first network monitoring and threat research for Windows and Linux.**
+
+## Downloads and source
+
+| Platform | Build | Download |
+| --- | --- | --- |
+| Windows 10/11 x64 | Desktop 1.2.3 (recommended MSI) | [Windows installer](https://github.com/AInsiders/NetScope/releases/download/v1.2.3/NetScope-Setup-x64.msi) · [Release and checksums](https://github.com/AInsiders/NetScope/releases/tag/v1.2.3) |
+| Windows x64 | Desktop 1.2.3 standalone application | [EXE](https://github.com/AInsiders/NetScope/releases/download/v1.2.3/NetScope-Desktop-1.2.3-Windows-x64.exe) · [Executable checksum](https://github.com/AInsiders/NetScope/releases/download/v1.2.3/SHA256SUMS-1.2.3-Windows-exe.txt) |
+| Linux x86-64 | 1.1.0 portable evaluation | [Linux archive](https://github.com/AInsiders/NetScope/releases/download/v1.1.0-source.1/NetScope-1.1.0-Linux-x64.tar.gz) · [Checksums](https://github.com/AInsiders/NetScope/releases/download/v1.1.0-source.1/SHA256SUMS-1.1.0-platforms.txt) |
+| Windows x64 | Legacy 1.1.0 portable evaluation | [EXE](https://github.com/AInsiders/NetScope/releases/download/v1.1.0-source.1/NetScope-1.1.0-Windows-x64.exe) · [Checksums](https://github.com/AInsiders/NetScope/releases/download/v1.1.0-source.1/SHA256SUMS-1.1.0-platforms.txt) |
+
+[All releases](https://github.com/AInsiders/NetScope/releases) · [Desktop 1.2.3 source](https://github.com/AInsiders/NetScope/tree/v1.2.3) · [Linux / legacy source](https://github.com/AInsiders/NetScope/tree/v1.1.0-source.1)
+
+These are **unsigned evaluation builds**, not certified production security software. Windows Desktop 1.2.3 uses WebView2 and has Windows-specific features; Linux remains on 1.1.0. macOS, Android and iOS builds are not available. The standalone Windows executable is the same binary shipped inside the MSI; use the installer for normal installation and upgrades. Review the release verification notes and use isolated evaluation first. Public source visibility does not grant a new software license; retain all included third-party notices.
+
+## Original 1.1.0 source and operating guide
 
 A local dashboard for Windows 10/11 x64 and Linux x86-64. Review inbound and outbound activity, monitor Snort or Suricata, check new downloads and use your decisions to improve alert ranking. The local AI, indicator database, web UI and SQLite storage are built in. You do not need an AI account, API key or separate database server.
 
 **Source preview · v1.1.0-source.1**
 
-This repository starts a new Git history from the verified NetScope 1.1.0 source. It includes the dashboard, offline indicators, sample data and documentation. Windows and Linux installers, portable applications and the standalone Snort lab are outside this release.
+This repository starts a new Git history from the verified NetScope 1.1.0 source. It includes the dashboard, offline indicators, sample data and documentation. The original installer and Snort-lab packages remain outside this source preview. Reproducible portable Windows and Linux applications are now separately listed as release assets.
 
 Use this preview for source review and isolated evaluation. Production deployment still requires native runtime testing on the intended systems.
 
